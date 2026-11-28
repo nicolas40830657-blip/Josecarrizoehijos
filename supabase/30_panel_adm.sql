@@ -33,21 +33,24 @@ create policy gestores on adm_solicitudes for all to authenticated using (es_ges
 
 -- Avisos: lo que escribe o pide la administración le llega a los coordinadores; lo que responde el equipo, a la administración
 create or replace function public.avisar_adm() returns trigger language plpgsql security definer set search_path to 'public' as $$
-declare a administraciones; u uuid;
+declare a administraciones; u uuid; j jsonb := to_jsonb(new); tit text; cuerpo text;
 begin
   select * into a from administraciones where id = new.administracion_id;
-  if tg_table_name = 'mensajes_adm' and not new.de_adm then
-    if a.usuario_id is not null then
-      perform llamar_push(jsonb_build_object('tabla','traspaso','app','cliente','para',a.usuario_id,
-        'title','💬 José Carrizo e Hijos','body',left(new.texto,140),'url','cliente.html#amsg','tag','adm-'||a.id));
+  if tg_table_name = 'mensajes_adm' then
+    if not (j->>'de_adm')::boolean then
+      if a.usuario_id is not null then
+        perform llamar_push(jsonb_build_object('tabla','traspaso','app','cliente','para',a.usuario_id,
+          'title','💬 José Carrizo e Hijos','body',left(j->>'texto',140),'url','cliente.html#amsg','tag','adm-'||a.id));
+      end if;
+      return new;
     end if;
-    return new;
+    tit := '💬 ' || a.nombre; cuerpo := left(j->>'texto',140);
+  else
+    tit := '🏢 ' || a.nombre || ' pide un edificio nuevo';
+    cuerpo := (j->>'nombre') || ' · ' || (j->>'direccion') || ' · ' || (j->>'visitas_semana') || ' por semana';
   end if;
   for u in select id from perfiles where activo and rol in ('coordinador','administrador') loop
-    perform llamar_push(jsonb_build_object('tabla','traspaso','para',u,
-      'title', case when tg_table_name = 'mensajes_adm' then '💬 ' || a.nombre else '🏢 ' || a.nombre || ' pide un edificio nuevo' end,
-      'body', case when tg_table_name = 'mensajes_adm' then left(new.texto,140) else new.nombre || ' · ' || new.direccion || ' · ' || new.visitas_semana || ' por semana' end,
-      'url','index.html#adm=' || a.id, 'tag','adm-'||a.id));
+    perform llamar_push(jsonb_build_object('tabla','traspaso','para',u,'title',tit,'body',cuerpo,'url','index.html#adm=' || a.id,'tag','adm-'||a.id));
   end loop;
   return new;
 end $$;
