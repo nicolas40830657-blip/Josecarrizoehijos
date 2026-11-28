@@ -115,6 +115,10 @@ details.plg .plgB .cobro{box-shadow:none;padding:0;background:none;margin:0}
 .repEmp b{font-size:18px;color:var(--navy)}
 .eqRowT{display:flex;gap:6px;align-items:center;margin-bottom:6px}
 .eqRowT select{flex:1;min-width:0}.eqRowT input{width:120px;flex:none}.eqRowT .btn{margin:0;flex:none}
+.achat{max-height:46vh;overflow:auto;display:flex;flex-direction:column;gap:8px;margin:10px 0 12px;padding:4px}
+.abub{align-self:flex-start;max-width:85%;background:#eef2f8;border-radius:16px 16px 16px 4px;padding:9px 12px;font-size:15px;white-space:pre-wrap}
+.abub.yo{align-self:flex-end;background:#0b2545;color:#fff;border-radius:16px 16px 4px 16px}
+.abub small{display:block;font-size:11px;opacity:.65;margin-top:3px}
 .tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0 8px}
 .tile{position:relative;text-align:left;font:inherit;color:#fff;border:0;border-radius:24px;padding:16px 14px 14px;min-height:150px;display:flex;flex-direction:column;justify-content:flex-end;gap:4px;cursor:pointer;overflow:hidden;
   background:radial-gradient(120% 90% at 85% 10%,rgba(255,255,255,.16),transparent 55%),linear-gradient(160deg,#173a6b,#0b2545);box-shadow:0 8px 22px #0b25452e}
@@ -606,6 +610,8 @@ function demo() {
     { id: 'h7', nombre: 'Barrehojas', estado: 'en_uso', usuario_id: 'p2', propietario_id: 'p2' }
   ];
   const ago = m => new Date(Date.now() - m * 6e4).toISOString();
+  S.madm = [{ id: 'ma1', administracion_id: 'a1', de_adm: true, texto: 'Hola José, ¿el jueves pueden pasar por el Mirador? Hay una reunión de consorcio y quieren ver la pileta limpia.', creado: ago(90), leido_equipo: false }];
+  S.asol = [{ id: 'as1', administracion_id: 'a1', nombre: 'Edificio Altamar', direccion: 'Bv. Marítimo 3100', visitas_semana: 2, contacto: 'Pablo Gómez', contacto_tel: '2234998877', nota: 'Pileta en terraza, temporada desde diciembre', estado: 'pendiente', creado: ago(30) }];
   S.u = [
     { usuario_id: 'p2', lat: -38.0105, lng: -57.552, actualizado: ago(2) },
     { usuario_id: 'p3', lat: -38.027, lng: -57.536, actualizado: ago(8) },
@@ -880,6 +886,7 @@ async function abrirDestino(url) {
   if (k === 'chat' && S.c.some(c => c.id === id)) { go('mapa'); return openChat(id); }
   if (k === 'pedido' && S.ped.some(p => p.id === id)) { S.inv = 'ped'; S.pf = 'pend'; go('inv'); renderAll(); return verPedido(id); }
   if (k === 'fotos' && S.c.some(c => c.id === id)) return verHist(id);
+  if (k === 'adm') { await cargarAdm().catch(() => {}); go('perfil'); renderAll(); return nuevosAdm(id) ? chatAdm(id) : verAdm(id); }
   if (k === 'solicitud') { S.ctab = 'sol'; go('clientes'); return renderClients(); }
   if (k === 'equipo') { go('mapa'); await cargarEq(); return abrirEq(); }
   if (k === 'trabajo') { if (sb) await cargarTrabajos().catch(() => {}); go('clientes'); renderAll(); return verTrabajo(id); }
@@ -1197,13 +1204,23 @@ function hojaObjetivo(cual) {
 }
 // ── Perfil del coordinador: tarjetas cuadradas, cada una abre su sección
 const abonoOk = c => conAdm(c) ? !!pagoAdm(c.administracion_id, mesHoy()) : !!cobroAb(c.id, mesHoy());
-S.apil = S.apil || [];
+S.apil = S.apil || []; S.madm = S.madm || []; S.asol = S.asol || [];
+const nuevosAdm = aid => S.madm.filter(m => m.de_adm && !m.leido_equipo && (!aid || m.administracion_id === aid)).length;
+const solAdm = aid => S.asol.filter(x => x.estado === 'pendiente' && (!aid || x.administracion_id === aid));
+function chatAdm(aid) {
+  const a = ADM(aid); if (!a) return;
+  const l = S.madm.filter(m => m.administracion_id === aid);
+  sheet(`<h2>💬 ${esc(a.nombre)}</h2><p class="sub">Chat con la administración. Lo ven todos los coordinadores.</p><div class="achat">${l.length ? l.map(m => `<div class="abub ${m.de_adm ? '' : 'yo'}">${esc(m.texto)}<small>${m.de_adm ? esc(a.contacto || 'Administración') : esc(m.autor_id === S.me.id ? 'Vos' : nom(m.autor_id))} · ${new Date(m.creado).toLocaleString('es-AR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</small></div>`).join('') : '<p class="note">Todavía no hay mensajes.</p>'}</div><textarea id="amT" rows="2" maxlength="2000" placeholder="Escribile a la administración…"></textarea><button class="btn" data-a="enviarAdm" data-id="${aid}">Enviar</button><button class="btn sec" data-a="verAdm" data-id="${aid}">Volver</button>`);
+  const box = document.querySelector('.achat'); if (box) box.scrollTop = box.scrollHeight;
+  const nl = l.filter(m => m.de_adm && !m.leido_equipo);
+  if (nl.length) { nl.forEach(m => { m.leido_equipo = true; }); if (sb) sb.from('mensajes_adm').update({ leido_equipo: true }).in('id', nl.map(m => m.id)).then(() => {}); }
+}
 const SECS = {
   fact: ['💰', 'Facturación', () => `${peso(mesStats(S.mes).total)} en ${mesTxt(S.mes).split(' ')[0].toLowerCase()}`],
   deben: ['💵', 'Lo que deben', () => { const d = pileteros().reduce((a, p) => a + deudaPil(p.id).total, 0); return d ? peso(d) + ' sin rendir' : 'Todos al día ✓'; }],
   trab: ['🛠️', 'Trabajos', () => { const k = ymd(new Date()); const n = S.tr.filter(t => t.estado === 'programado' && finTr(t) >= k).length; return n ? `${n} por hacer` : 'Ninguno programado'; }],
   edif: ['🏢', 'Edificios', () => { const e = S.c.filter(esAbono); return e.length ? `${e.filter(c => abonoOk(c)).length} de ${e.length} abonos al día` : 'Abonos mensuales'; }],
-  adms: ['🏛️', 'Administraciones', () => { const n = S.adm.length; return n ? `${n} · ${S.adm.filter(a => pagoAdm(a.id, mesHoy())).length} pagaron` : 'Panel para administraciones'; }],
+  adms: ['🏛️', 'Administraciones', () => { const n = S.adm.length, m = nuevosAdm(), q = solAdm().length; return m || q ? [m ? `${m} ${m === 1 ? 'mensaje nuevo' : 'mensajes nuevos'}` : '', q ? `${q} ${q === 1 ? 'edificio pedido' : 'edificios pedidos'}` : ''].filter(Boolean).join(' · ') : n ? `${n} · ${S.adm.filter(a => pagoAdm(a.id, mesHoy())).length} pagaron` : 'Panel para administraciones'; }],
   ped: ['🧾', 'Pedidos', () => { const n = S.ped.filter(x => x.estado === 'nuevo').length; return n ? `${n} sin confirmar` : 'Al día'; }],
   obj: ['🎯', 'Objetivos', () => 'Del mes y de la empresa'],
   gan: ['👤', 'Mis ganancias', () => { const d = deudaPil(S.me.id).total; return d ? `Pagar ${peso(d)}` : 'Estás al día'; }],
@@ -1213,7 +1230,7 @@ const SECS = {
 };
 function tilesHTML() {
   const ids = ['fact', 'deben', 'trab', 'edif', 'adms', 'ped', 'obj', ...(S.me.rol === 'administrador' ? [] : ['gan']), ...(S.p.some(p => p.activo === false) ? ['nuevos'] : []), 'premio', 'cuenta'];
-  return `<div class="tiles">${ids.map(k => { const [ic, t, sub] = SECS[k], alerta = (k === 'nuevos') || (k === 'ped' && S.ped.some(x => x.estado === 'nuevo')); return `<button class="tile ${alerta ? 'alerta' : ''}" data-a="sec" data-id="${k}"><span class="ti">${ic}</span><b>${t}</b><small>${sub()}</small></button>`; }).join('')}</div>`;
+  return `<div class="tiles">${ids.map(k => { const [ic, t, sub] = SECS[k], alerta = (k === 'nuevos') || (k === 'ped' && S.ped.some(x => x.estado === 'nuevo')) || (k === 'adms' && (nuevosAdm() > 0 || solAdm().length > 0)); return `<button class="tile ${alerta ? 'alerta' : ''}" data-a="sec" data-id="${k}"><span class="ti">${ic}</span><b>${t}</b><small>${sub()}</small></button>`; }).join('')}</div>`;
 }
 function secContenido(k, cuenta) {
   if (k === 'fact') return equipoHTML();
@@ -1304,8 +1321,8 @@ const edificiosDe = id => S.c.filter(c => c.administracion_id === id);
 const mesHoy = () => ymd(new Date()).slice(0, 7);
 async function cargarAdm() {
   if (!sb) return;
-  const [a, b, c, d] = await Promise.all([sb.from('administraciones').select().order('nombre'), sb.from('abono_pagos').select(), sb.from('abono_cobros').select(), sb.from('abono_pil').select()]);
-  if (!a.error) S.adm = a.data || []; if (!b.error) S.ap = b.data || []; if (!c.error) S.ac = c.data || []; if (!d.error) S.apil = d.data || [];
+  const [a, b, c, d, e, f] = await Promise.all([sb.from('administraciones').select().order('nombre'), sb.from('abono_pagos').select(), sb.from('abono_cobros').select(), sb.from('abono_pil').select(), sb.from('mensajes_adm').select().order('creado').limit(1000), sb.from('adm_solicitudes').select().order('creado', { ascending: false }).limit(200)]);
+  if (!a.error) S.adm = a.data || []; if (!b.error) S.ap = b.data || []; if (!c.error) S.ac = c.data || []; if (!d.error) S.apil = d.data || []; if (!e.error) S.madm = e.data || []; if (!f.error) S.asol = f.data || [];
 }
 // El abono lo cobra el piletero cada mes: 70% para él, 30% para la empresa (entra en "Pagar todo")
 const cobroAb = (cid, k) => S.ac.find(a => a.cliente_id === cid && a.mes === k);
@@ -1343,7 +1360,7 @@ const prodAdm = (aid, k) => S.vt.filter(v => !v.anulada && (v.fecha || '').start
 const cuentaAdm = (id, k) => { const ed = edificiosDe(id).filter(esAbono), pg = S.ap.find(x => x.administracion_id === id && x.mes === k); return { total: ed.reduce((a, c) => a + (+c.abono || 0), 0), pago: pg }; };
 const linkAdm = a => location.origin + location.pathname.replace(/index\.html$/, '').replace(/\/?$/, '/') + 'cliente.html?c=' + encodeURIComponent(a.codigo);
 function admLista() {
-  return `${S.adm.length ? S.adm.map(a => { const ed = edificiosDe(a.id), c = cuentaAdm(a.id, mesHoy()), pg = pagoAdm(a.id, mesHoy()); return `<div class="row" data-a="verAdm" data-id="${a.id}" style="cursor:pointer"><span style="font-size:22px">🏛️</span><div class="grow"><b>${esc(a.nombre)}</b><small>${ed.length} ${ed.length === 1 ? 'edificio' : 'edificios'} · ${peso(c.total)}/mes${a.usuario_id ? ' · ✓ usa la app' : ''}</small></div><div class="num"><span class="tag ${pg ? 'entregado' : 'nuevo'}">${pg ? 'Pagó ✓' : 'Pendiente'}</span></div></div>`; }).join('') : '<p class="note">Todavía no cargaste administraciones. Creá una y después, en cada edificio, elegí a qué administración pertenece.</p>'}<button class="btn sec" data-a="nuevaAdm">+ Nueva administración</button><button class="btn sec" data-a="pagoEmpresa">💳 Datos de la empresa para cobrar abonos</button>`;
+  return `${S.adm.length ? S.adm.map(a => { const ed = edificiosDe(a.id), c = cuentaAdm(a.id, mesHoy()), pg = pagoAdm(a.id, mesHoy()); return `<div class="row" data-a="verAdm" data-id="${a.id}" style="cursor:pointer"><span style="font-size:22px">🏛️</span><div class="grow"><b>${esc(a.nombre)}</b><small>${ed.length} ${ed.length === 1 ? 'edificio' : 'edificios'} · ${peso(c.total)}/mes${a.usuario_id ? ' · ✓ usa el panel' : ''}${nuevosAdm(a.id) ? ` · 💬 ${nuevosAdm(a.id)} nuevos` : ''}${solAdm(a.id).length ? ` · 🏢 ${solAdm(a.id).length} pedido` : ''}</small></div><div class="num"><span class="tag ${pg ? 'entregado' : 'nuevo'}">${pg ? 'Pagó ✓' : 'Pendiente'}</span></div></div>`; }).join('') : '<p class="note">Todavía no cargaste administraciones. Creá una y después, en cada edificio, elegí a qué administración pertenece.</p>'}<button class="btn sec" data-a="nuevaAdm">+ Nueva administración</button><button class="btn sec" data-a="pagoEmpresa">💳 Datos de la empresa para cobrar abonos</button>`;
 }
 function verAdm(id) {
   const a = ADM(id); if (!a) return;
@@ -1352,6 +1369,8 @@ function verAdm(id) {
   const pr = prodAdm(id, k), tpr = pr.reduce((x, v) => x + (+v.total || 0), 0);
   sheet(`<h2>🏛️ ${esc(a.nombre)}</h2><p class="sub">${[a.contacto, a.telefono, a.email].filter(Boolean).map(esc).join(' · ') || 'Sin datos de contacto'}</p>` +
     `<div class="stats"><div><small>Abono mensual total</small><b>${peso(cuentaAdm(id, k).total)}</b></div><div><small>Edificios</small><b>${ed.length}</b></div><div><small>Productos de ${mesTxt(k).split(' ')[0].toLowerCase()}</small><b>${peso(tpr)}</b></div><div><small>Este mes</small><b>${pagoAdm(id, k) ? 'Pagó ✓' : 'Pendiente'}</b></div></div>` +
+    `<button class="btn" data-a="chatAdm" data-id="${id}">💬 Mensajes con la administración${nuevosAdm(id) ? ` (${nuevosAdm(id)} nuevos)` : ''}</button>` +
+    (solAdm(id).length ? `<h3>🏢 Edificios que pidió sumar</h3>` + solAdm(id).map(x => `<div class="row" style="align-items:flex-start"><div class="grow"><b>${esc(x.nombre)}</b><small>${esc(x.direccion)} · ${x.visitas_semana} ${x.visitas_semana > 1 ? 'visitas' : 'visita'} por semana${x.contacto ? ' · 👤 ' + esc(x.contacto) : ''}${x.contacto_tel ? ' · ' + esc(x.contacto_tel) : ''}${x.nota ? '<br>📝 ' + esc(x.nota) : ''}</small></div><div style="display:flex;flex-direction:column;gap:6px"><button class="btn sm" data-a="crearEdAdm" data-id="${x.id}">Crear</button><button class="btn sm sec" data-a="rechEdAdm" data-id="${x.id}">No</button></div></div>`).join('') : '') +
     `<h3>1 · Panel de la administración</h3><div class="cobro"><p class="sub" style="margin:0 0 8px">Ve <b>todos</b> sus edificios, el abono, los productos y los datos de la empresa para pagar. Funciona en la computadora.</p><p class="codigo">${esc(a.codigo)}</p><p class="sub" style="word-break:break-all">${esc(link)}</p>${a.usuario_id ? '<p class="note">✓ La administración ya entró al panel.</p>' : ''}${a.telefono ? `<a class="btn wa" target="_blank" rel="noopener" href="https://wa.me/${waNum(a.telefono)}?text=${encodeURIComponent(msg)}">Enviar por WhatsApp</a>` : ''}<button class="btn sec" data-a="copiarTxt" data-id="${esc(msg)}">Copiar mensaje con el link</button></div>` +
     `<h3>2 · Edificios y su coordinador</h3><p class="sub">Cada coordinador entra con el código de su edificio: ve visitas, fotos y quién lo atiende, <b>sin precios ni pagos</b>. Tocá un edificio para mandarle su link.</p>${ed.length ? ed.map(c => `<div class="row" data-a="abrir" data-id="${c.id}" style="cursor:pointer"><div class="grow"><b>${esc(c.nombre)}</b><small>${c.contacto ? '👤 ' + esc(c.contacto) + (c.contacto_tel ? ' · ' + esc(c.contacto_tel) : '') : 'Sin coordinador cargado'} · ${esc(nom(c.piletero_id))} · ${c.visitas_semana || 1}/sem</small></div><div class="num"><b>${peso(c.abono)}</b><small>${c.usuario_id ? '✓ en la app' : 'por mes'}</small></div></div>`).join('') : '<p class="note">Todavía no tiene edificios. En la ficha de cada edificio, en Editar, elegí esta administración.</p>'}` +
     `<h3>3 · Cuenta mensual (la paga la administración a la empresa)</h3>${meses.map(m => { const c = cuentaAdm(id, m), pg = c.pago, pag = pg?.pagado, tp = prodAdm(id, m).reduce((x, v) => x + (+v.total || 0), 0); return `<div class="row"><div class="grow"><b>${mesTxt(m)}</b><small>${pag ? 'Pagado el ' + new Date(pg.fecha + 'T12:00').toLocaleDateString('es-AR') + ' · ' + peso(pg.monto) : 'Abono ' + peso(c.total) + (tp ? ' + productos ' + peso(tp) : '')}</small></div><button class="btn sm ${pag ? 'sec' : ''}" data-a="pagoAdm" data-id="${id}|${m}">${pag ? 'Deshacer' : '💵 Marcar pagado'}</button></div>`; }).join('')}<p class="note">La empresa se queda con el ${100 - PP}% del abono y le paga el ${PP}% al piletero de cada edificio.</p>` +
@@ -2408,6 +2427,27 @@ async function act(e) {
       if (sb) { const x = await sb.from('administraciones').delete().eq('id', d.id); if (x.error) return toast(x.error.message); }
       S.adm = S.adm.filter(x => x.id !== d.id); closeSheet(); renderAll(); return toast('Administración eliminada');
     }
+    case 'chatAdm': return chatAdm(d.id);
+    case 'enviarAdm': {
+      const tx = $('#amT').value.trim(); if (!tx) return toast('Escribí un mensaje');
+      t.disabled = true;
+      const row = { administracion_id: d.id, de_adm: false, texto: tx, leido_equipo: true };
+      try {
+        if (sb) { const x = await sb.from('mensajes_adm').insert({ ...row, autor_id: S.me.id }).select().single(); if (x.error) throw new Error(x.error.message); S.madm.push(x.data); }
+        else S.madm.push({ id: crypto.randomUUID(), creado: new Date().toISOString(), autor_id: S.me.id, ...row });
+      } catch (e) { t.disabled = false; return toast(e.message); }
+      son('envio'); return chatAdm(d.id);
+    }
+    case 'crearEdAdm': {
+      const x = S.asol.find(y => y.id === d.id); if (!x) return;
+      S.solAdmId = x.id;
+      return formCliente({ nombre: x.nombre, direccion: x.direccion, tipo: 'institucion', administracion_id: x.administracion_id, contacto: x.contacto, contacto_tel: x.contacto_tel, visitas_semana: x.visitas_semana, notas: x.nota || '' });
+    }
+    case 'rechEdAdm': {
+      const x = S.asol.find(y => y.id === d.id); if (!x || !confirm(`¿Descartar el pedido de ${x.nombre}? Avisale a la administración por el chat.`)) return;
+      if (sb) { const r = await sb.from('adm_solicitudes').update({ estado: 'rechazada' }).eq('id', x.id); if (r.error) return toast(r.error.message); }
+      x.estado = 'rechazada'; renderAll(); return verAdm(x.administracion_id);
+    }
     case 'pagarPilAb': {
       const d0 = debePil(d.id); if (!d0.l.length) return;
       if (!confirm(`¿Le pagaste ${peso(d0.total)} a ${nom(d.id)}? (${PP}% de los abonos de administraciones)`)) return;
@@ -2631,6 +2671,7 @@ async function act(e) {
         const t2 = new Date(); t2.setDate(t2.getDate() + ((DN.indexOf(dia) - t2.getDay() + 7) % 7));
         await put('v', 'visitas', { cliente_id: saved.id, fecha: ymd(t2), hora: null, repetir: fr === 'Semanal' ? 'semanal' : 'quincenal' });
       }
+      if (saved && S.solAdmId) { const x = S.asol.find(y => y.id === S.solAdmId); S.solAdmId = null; if (x) { x.estado = 'aceptada'; x.cliente_id = saved.id; if (sb) await sb.from('adm_solicitudes').update({ estado: 'aceptada', cliente_id: saved.id }).eq('id', x.id); if (sb) await sb.from('mensajes_adm').insert({ administracion_id: x.administracion_id, de_adm: false, texto: `✅ Sumamos el ${saved.nombre} a su panel. Ya pueden ver sus visitas.`, autor_id: S.me.id, leido_equipo: true }).then(r => { if (r.data) S.madm.push(r.data); }); } }
       closeSheet(); renderAll(); return toast('Cliente guardado');
     }
     case 'borrarC': {
@@ -2670,6 +2711,7 @@ document.addEventListener('touchmove', e => { if (e.touches.length > 1 && !e.tar
 setInterval(() => {
   if (document.hidden || !S.me) return;
   pollU(); cargarPortal().catch(() => {});
+  if (sb && isGestor()) Promise.all([sb.from('mensajes_adm').select().order('creado').limit(1000), sb.from('adm_solicitudes').select().order('creado', { ascending: false }).limit(200)]).then(([m, q]) => { const n0 = nuevosAdm(), q0 = solAdm().length; if (!m.error) S.madm = m.data || []; if (!q.error) S.asol = q.data || []; if (nuevosAdm() > n0 || solAdm().length > q0) { son('plin'); if ($('#v-perfil')?.classList.contains('on') && !$('#sh').classList.contains('on')) renderPerfil(); } }).catch(() => {});
   if (S.chat && !$('#chatV').hidden) openChat(S.chat, true).catch(() => {});
   if ($('#eqV').hidden) cargarEq().catch(() => {});
 }, 20000);

@@ -155,7 +155,7 @@ async function armar(b: any): Promise<Aviso | Aviso[] | null> {
   }
   if (tabla === "traspaso") {
     if (!b.para) return null;
-    return { usuarios: [b.para], app: "equipo", pref: "", title: corto(String(b.title || "Te pasaron algo"), 80), body: corto(String(b.body || "")), url: String(b.url || "index.html"), tag: String(b.tag || "traspaso") };
+    return { usuarios: [b.para], app: b.app === "cliente" ? "cliente" : "equipo", pref: "", title: corto(String(b.title || "Te pasaron algo"), 80), body: corto(String(b.body || "")), url: String(b.url || "index.html"), tag: String(b.tag || "traspaso") };
   }
   if (tabla === "chat_equipo") {
     const m = await uno("chat_equipo", id);
