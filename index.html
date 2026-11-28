@@ -496,7 +496,7 @@ body.enEq #eqBtn .nb{display:none}
       <button class="fab" id="fabC" data-a="nuevoC">+ Nuevo cliente</button>
     </section>
     <section class="view" id="v-inv">
-      <h1>Inventario</h1><div class="chips" id="seg"></div><div id="listH"></div><div id="listP" hidden></div><div id="listPe" hidden></div>
+      <h1>Inventario</h1><div class="chips" id="seg"></div><div id="listH"></div><div id="listP" hidden></div><div id="listPe" hidden></div><div id="listF" hidden></div>
       <button class="fab" id="fabH" data-a="nuevaH">+ Herramienta</button>
     </section>
     <section class="view" id="v-perfil"><div id="perfil"></div></section>
@@ -529,7 +529,7 @@ const CFG = { url: 'https://gqromisweyqvdeeahxnl.supabase.co', key: 'sb_publisha
 
 const sb = CFG.url ? supabase.createClient(CFG.url, CFG.key) : null;
 const COLORS = ['#2563EB', '#0E9F6E', '#F59E0B', '#DB2777', '#7C3AED', '#0891B2'];
-const S = { ac: [], adm: [], ap: [], tr: [], ms: [], msg: [], ped: [], rec: [], chat: null, chatFoto: null, p: [], c: [], h: [], v: [], r: [], pg: [], vt: [], fo: [], vcl: null, mov: [], co: {}, vc: {}, pr: [], k: [], inv: 'ped', ctab: 'cli', rc: [], av: [], mgl: [], sol: [], pz: [], aj: {}, eq: [], mg: new Set(), mes: '', me: null, F: null, u: [], sel: '', share: false, modo: 'auto' };
+const S = { far: [], farP: [], ac: [], adm: [], ap: [], tr: [], ms: [], msg: [], ped: [], rec: [], chat: null, chatFoto: null, p: [], c: [], h: [], v: [], r: [], pg: [], vt: [], fo: [], vcl: null, mov: [], co: {}, vc: {}, pr: [], k: [], inv: 'ped', ctab: 'cli', rc: [], av: [], mgl: [], sol: [], pz: [], aj: {}, eq: [], mg: new Set(), mes: '', me: null, F: null, u: [], sel: '', share: false, modo: 'auto' };
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[m]));
 const P = id => S.p.find(x => x.id === id);
@@ -699,7 +699,7 @@ async function load() {
   const [p, c, h, v, r, vt, pr, k, pg, mv, co, vcs] = await Promise.all([sb.from('perfiles').select(), sb.from('clientes').select(), sb.from('herramientas').select(), sb.from('visitas').select(), sb.from('realizadas').select(), sb.from('ventas').select(), sb.from('productos').select(), sb.from('kits').select(), sb.from('pagos').select(), sb.from('movimientos').select().order('creado', { ascending: false }).limit(200), sb.from('costos').select(), sb.from('ventas_costos').select()]);
   S.p = p.data || []; S.c = c.data || []; await cargarPortal(true); S.h = h.data || []; S.v = v.data || []; S.r = r.data || []; S.vt = (vt.data || []).filter(x => !x.anulada); S.pr = pr.data || []; S.k = k.data || []; S.pg = pg.data || []; S.mov = mv.data || []; S.co = {}; (co.data || []).forEach(x => { S.co[x.producto_id] = +x.costo; }); S.vc = {}; (vcs.data || []).forEach(x => { S.vc[x.venta_id] = +x.costo; });
   await cargarTrabajos().catch(() => {});
-  await cargarAdm().catch(() => {});
+  await cargarAdm().catch(() => {}); await cargarFarina().catch(() => {});
 }
 // ── Portal de clientes: mensajes sin leer, pedidos y recomendaciones
 async function cargarPortal(silencio) {
@@ -758,7 +758,7 @@ async function cargarFotos(cid) {
   if (!x.error) S.fo = [...S.fo.filter(f => f.cliente_id !== cid), ...x.data];
 }
 async function rpc(name, args) {
-  if (sb) { const x = await sb.rpc(name, args); if (x.error) throw new Error(x.error.message); await load(); return x.data; }
+  if (sb) { const x = await sb.rpc(name, args); if (x.error) throw new Error(x.error.message); await load(); if (/farina|origen|anular_venta/.test(name)) await cargarFarina().catch(() => {}); return x.data; }
   return localRpc(name, args);
 }
 function localRpc(n, a) {
@@ -773,8 +773,31 @@ function localRpc(n, a) {
   }
   if (n === 'anular_venta') {
     const v = S.vt.find(x => x.id === a.p_id); if (!v) throw new Error('La venta no existe');
+    const fr = S.far.find(x => x.venta_id === v.id); if (fr) { if (fr.pago_id) throw new Error('Esos productos ya se le pagaron a Farina'); fr.anulado = true; S.vt = S.vt.filter(x => x.id !== v.id); return; }
     (v.items || []).forEach(i => { const p = S.pr.find(x => x.id === i.p); if (p) { p.stock += i.n * v.cantidad; log(p, 'anulacion', i.n * v.cantidad, v.id); } });
     S.vt = S.vt.filter(x => x.id !== v.id); return;
+  }
+  if (n === 'vender_origen') {
+    if (!a.p_farina) return localRpc('vender', a);
+    const it = (a.p_tipo === 'p' ? S.pr : S.k).find(x => x.id === a.p_item), items = a.p_tipo === 'p' ? [{ p: it.id, n: 1 }] : it.items, id = crypto.randomUUID();
+    S.vt.unshift({ id, fecha: ymd(new Date()), tipo: a.p_tipo, item_id: it.id, nombre: it.nombre + ' · Farina', cantidad: a.p_cant, total: it.precio * a.p_cant, porc: +S.me.porc_productos || 0, vendedor_id: S.me.id, cliente_id: a.p_cliente, cobrado: a.p_cobrado, items });
+    const fi = items.map(i => { const p = S.pr.find(x => x.id === i.p); return { p: p.id, nombre: p.nombre, n: i.n * a.p_cant, costo: S.co[p.id] || 0 }; });
+    S.far.unshift({ id: crypto.randomUUID(), fecha: ymd(new Date()), usuario_id: S.me.id, cliente_id: a.p_cliente, venta_id: id, items: fi, total: fi.reduce((t, x) => t + x.costo * x.n, 0), creado: new Date().toISOString() });
+    S.vc[id] = S.far[0].total; return id;
+  }
+  if (n === 'entregar_pedido_origen') {
+    const pe = S.ped.find(x => x.id === a.p_id); pe.venta_ids = [];
+    for (const it of pe.items) { localRpc('vender_origen', { p_tipo: it.t, p_item: it.id, p_cant: it.n, p_cliente: pe.cliente_id, p_cobrado: a.p_cobrado, p_farina: a.p_farina }); pe.venta_ids.push(S.vt[0].id); }
+    pe.estado = 'entregado'; return;
+  }
+  if (n === 'farina_retirar') {
+    const fi = a.p_items.map(i => { const p = S.pr.find(x => x.id === i.id); return { p: p.id, nombre: p.nombre, n: i.n, costo: S.co[p.id] || 0 }; });
+    S.far.unshift({ id: crypto.randomUUID(), fecha: ymd(new Date()), usuario_id: S.me.id, cliente_id: a.p_cliente, items: fi, total: fi.reduce((t, x) => t + x.costo * x.n, 0), nota: a.p_nota, creado: new Date().toISOString() }); return;
+  }
+  if (n === 'farina_pagar') {
+    const l = farPend(), pid = crypto.randomUUID(), m = l.reduce((t, x) => t + (+x.total || 0), 0);
+    if (!m) throw new Error('No hay nada pendiente con Farina');
+    S.farP.unshift({ id: pid, fecha: ymd(new Date()), monto: m, nota: a.p_nota, creado: new Date().toISOString() }); l.forEach(x => { x.pago_id = pid; }); return;
   }
   if (n === 'entregar_pedido') {
     const pe = S.ped.find(x => x.id === a.p_id);
@@ -1335,6 +1358,11 @@ const valorAbono = (ab, vs) => +ab > 0 ? Math.round(+ab / (Math.max(+vs || 1, 1)
 const ADM = id => S.adm.find(a => a.id === id);
 const edificiosDe = id => S.c.filter(c => c.administracion_id === id);
 const mesHoy = () => ymd(new Date()).slice(0, 7);
+async function cargarFarina() {
+  if (!sb) return;
+  if (isGestor()) { const [a, b] = await Promise.all([sb.from('farina_retiros').select().order('creado', { ascending: false }).limit(300), sb.from('farina_pagos').select().order('creado', { ascending: false }).limit(50)]); if (!a.error) S.far = a.data || []; if (!b.error) S.farP = b.data || []; }
+  else { const x = await sb.rpc('farina_mios'); if (!x.error) S.far = x.data || []; }
+}
 async function cargarAdm() {
   if (!sb) return;
   const [a, b, c, d, e, f] = await Promise.all([sb.from('administraciones').select().order('nombre'), sb.from('abono_pagos').select(), sb.from('abono_cobros').select(), sb.from('abono_pil').select(), sb.from('mensajes_adm').select().order('creado').limit(1000), sb.from('adm_solicitudes').select().order('creado', { ascending: false }).limit(200)]);
@@ -1648,16 +1676,32 @@ function verVenta(id) {
   sheet(`<h2>${esc(v.nombre)} ×${v.cantidad}</h2><p class="sub">${new Date(v.fecha + 'T12:00').toLocaleDateString('es-AR', { day: 'numeric', month: 'long' })} · vendió ${esc(nom(v.vendedor_id))}${clN(v.cliente_id) ? ' · cliente ' + esc(clN(v.cliente_id)) : ''}</p><div class="stats"><div><small>Total</small><b>${peso(v.total)}</b></div><div><small>Cobro</small><b>${v.cobrado === false ? 'Pendiente' : 'Cobrada'}</b></div>${isGestor() ? `<div><small>Costo</small><b>${peso(costo)}</b></div><div><small>Ganancia real</small><b>${peso(v.total - costo - com)}</b></div>` : ''}</div>${puedeCobro(v) ? `<button class="btn" data-a="cobro" data-id="${v.id}">${v.cobrado === false ? 'Marcar como cobrada' : 'Marcar como pendiente'}</button>` : ''}${puedeAnular(v) ? `<button class="btn sec" data-a="anular" data-id="${v.id}">Anular venta</button>` : ''}`);
 }
 function renderInv() {
-  const hr = S.inv === 'herr', pe = S.inv === 'ped', np = misPed().filter(x => x.estado === 'nuevo').length;
+  const hr = S.inv === 'herr', pe = S.inv === 'ped', fa = S.inv === 'far', np = misPed().filter(x => x.estado === 'nuevo').length;
   const pp = misPed(), nc = pp.filter(x => x.estado === 'confirmado').length, low = isGestor() ? lowP().length : 0, prom = promosActivas().length;
   const card = (k, ic, t, sub, cls) => `<button class="invc ${cls || ''} ${S.inv === k ? 'on' : ''}" data-a="invtab" data-id="${k}"><span class="ii">${ic}</span><span class="grow"><b>${t}</b><small>${sub}</small></span>${k === 'ped' && np ? `<i class="nb">${np}</i>` : ''}<i class="chev">›</i></button>`;
   $('#seg').innerHTML = `<div class="invcs">` +
     card('ped', '🧾', 'Pedidos', np || nc ? [np ? `${np} ${np === 1 ? 'nuevo' : 'nuevos'}` : '', nc ? `${nc} para entregar` : ''].filter(Boolean).join(' · ') : 'Todo al día ✓', 'big') +
     card('prod', '🛍️', 'Productos y kits', `La tienda · ${S.pr.length} ${S.pr.length === 1 ? "producto" : "productos"} · ${S.k.length} ${S.k.length === 1 ? "kit" : "kits"}${prom ? ` · 🏷️ ${prom} en promo` : ''}${low ? ` · ⚠ ${low} con poco stock` : ''}`) +
+    card('far', '🏪', 'Farina · consignación', isGestor() ? (farPend().length ? `Le debemos ${peso(farDeuda())} · ${farPend().length} ${farPend().length === 1 ? 'retiro' : 'retiros'}` : 'Al día con Farina ✓') : 'Productos a cuenta, sin tocar el stock') +
     card('herr', '🧰', 'Herramientas', `${S.h.length} ${S.h.length === 1 ? 'herramienta' : 'herramientas'} · quién tiene cada una`, 'sec') + `</div>`;
-  $('#listH').hidden = !hr; $('#listP').hidden = hr || pe; $('#listPe').hidden = !pe;
-  const f = $('#fabH'); f.hidden = !isGestor() && !pe; f.textContent = pe ? '+ Pedido' : hr ? '+ Herramienta' : '+ Producto'; f.dataset.a = pe ? 'nuevoPed' : hr ? 'nuevaH' : 'nuevoP';
-  if (pe) renderPed(); else if (hr) renderHerr(); else renderProd();
+  $('#listH').hidden = !hr; $('#listP').hidden = hr || pe || fa; $('#listPe').hidden = !pe; $('#listF').hidden = !fa;
+  const f = $('#fabH'); f.hidden = !isGestor() && !pe && !fa; f.textContent = fa ? '+ Saqué de Farina' : pe ? '+ Pedido' : hr ? '+ Herramienta' : '+ Producto'; f.dataset.a = fa ? 'farNuevo' : pe ? 'nuevoPed' : hr ? 'nuevaH' : 'nuevoP';
+  if (fa) renderFar(); else if (pe) renderPed(); else if (hr) renderHerr(); else renderProd();
+}
+// ── Farina: productos a consignación (no pasan por el stock; se le pagan al costo)
+const farPend = () => S.far.filter(x => !x.anulado && !x.pago_id && !x.pagado);
+const farDeuda = () => farPend().reduce((t, x) => t + (+x.total || 0), 0);
+function renderFar() {
+  const g = isGestor(), pend = farPend(), l = S.far.filter(x => !x.anulado).slice(0, 40);
+  const fila = x => { const c = x.cliente_id ? S.c.find(y => y.id === x.cliente_id) : null; return `<div class="row" style="align-items:flex-start"><div class="grow"><b>${(x.items || []).map(i => esc(i.nombre) + ' ×' + (+i.n)).join(', ')}</b><small>${new Date(x.fecha + 'T12:00').toLocaleDateString('es-AR', { day: 'numeric', month: 'short' })}${g ? ' · ' + esc(nom(x.usuario_id)) : ''}${c ? ' · ' + esc(c.nombre) : ''}${x.venta_id ? ' · vendido' : ' · usado'}${x.nota ? ' · ' + esc(x.nota) : ''}</small></div><div class="num">${g ? `<b>${peso(x.total)}</b>` : ''}<small>${x.pago_id || x.pagado ? 'Pagado ✓' : 'A cuenta'}</small></div></div>`; };
+  $('#listF').innerHTML = `<p class="sub">Lo que sacan de Farina se anota acá y <b>no se descuenta de nuestro stock</b>. Queda a cuenta, al costo, y después se le paga a Farina. Para los edificios, al vender o entregar un pedido elegí <b>"🏪 De Farina"</b>.</p>` +
+    (g ? `<div class="stats"><div><small>Le debemos a Farina</small><b>${peso(farDeuda())}</b></div><div><small>Retiros sin pagar</small><b>${pend.length}</b></div></div>${pend.length ? `<button class="btn" data-a="farPagar">💵 Pagamos ${peso(farDeuda())} a Farina</button>` : ''}` : '') +
+    `<button class="btn ${g ? 'sec' : ''}" data-a="farNuevo">🏪 Saqué productos de Farina</button>` +
+    `<h3>${g ? 'Retiros' : 'Tus retiros'}</h3>` + (l.length ? l.map(fila).join('') : '<p class="note">Todavía no hay retiros de Farina.</p>') +
+    (g && S.farP.length ? `<h3>Pagos a Farina</h3>` + S.farP.slice(0, 12).map(x => `<div class="row"><div class="grow"><b>${new Date(x.fecha + 'T12:00').toLocaleDateString('es-AR', { day: 'numeric', month: 'long' })}</b><small>${esc(x.nota || 'Pago de la cuenta')}</small></div><div class="num"><b>${peso(x.monto)}</b></div></div>`).join('') : '');
+}
+function hojaFarina() {
+  sheet(`<h2>🏪 Saqué de Farina</h2><p class="sub">Para productos que se usan sin venderlos (por ejemplo, los incluidos en el abono de un edificio). Si se los vendés a un cliente, usá "Vender" o "Entregar pedido" y elegí "De Farina".</p><div class="farl">${S.pr.map(p => `<div class="row"><div class="grow"><b>${esc(p.nombre)}</b><small>${esc(p.detalle || '')}</small></div><input class="farN" data-id="${p.id}" type="number" inputmode="numeric" min="0" placeholder="0" style="width:72px;text-align:center"></div>`).join('')}</div><label>¿Para qué cliente o edificio? (opcional)<select id="farC"><option value="">Ninguno en particular</option>${S.c.filter(c => isGestor() || misCli(c.id)).sort((a, b) => (esAbono(b) - esAbono(a)) || a.nombre.localeCompare(b.nombre)).map(c => `<option value="${c.id}">${esAbono(c) ? '🏢 ' : ''}${esc(c.nombre)}</option>`).join('')}</select></label><label>Nota (opcional)<input id="farX" maxlength="300" placeholder="Ej: reposición del abono de diciembre"></label><button class="btn" data-a="farOk">Anotar en la cuenta de Farina</button><button class="btn sec" data-a="cerrar">Cancelar</button>`);
 }
 // ── Promociones (kits y productos)
 const promoVig = x => !!(x && x.promo && (!x.promo_hasta || x.promo_hasta >= ymd(new Date())));
@@ -1721,7 +1765,7 @@ function formKit(k) {
 function venta(tipo, id) {
   const pre = S.vcl; S.vcl = null;
   const it = (tipo === 'p' ? S.pr : S.k).find(x => x.id === id), cs = misCs(), preAj = pre && !cs.some(c => c.id === pre);
-  sheet(`<h2>Vender: ${esc(it.nombre)}</h2><p class="sub">${peso(it.precio)} cada uno</p>${tipo === 'p' && it.pack_cant ? `<p class="note">📦 Llevando ${it.pack_cant}: ${+it.pack_desc || 10}% de descuento en esas ${it.pack_cant} (se aplica solo).</p>` : ''}${tipo === 'k' ? `<p class="note">Al vender el kit se descuenta del stock: ${esc((it.items || []).map(i => ((S.pr.find(x => x.id === i.p) || {}).nombre || '?') + ' ×' + i.n).join(', '))} (por cada kit).</p>` : ''}<label>Cantidad<input id="vq" type="number" inputmode="numeric" min="1" value="1"></label><label>¿A qué cliente se lo vendés? (queda en su ficha)<select id="vcl">${optsCli(preAj, pre, 'Sin cliente')}</select></label>${todosCli('vcl', 'Sin cliente')}<label>¿Se cobró?<select id="vco"><option value="si">Sí, cobrada</option><option value="no">No, queda pendiente</option></select></label><button class="btn" data-a="okVenta" data-id="${id}" data-tipo="${tipo}">Registrar venta</button>`);
+  sheet(`<h2>Vender: ${esc(it.nombre)}</h2><p class="sub">${peso(it.precio)} cada uno</p>${tipo === 'p' && it.pack_cant ? `<p class="note">📦 Llevando ${it.pack_cant}: ${+it.pack_desc || 10}% de descuento en esas ${it.pack_cant} (se aplica solo).</p>` : ''}${tipo === 'k' ? `<p class="note">Al vender el kit se descuenta del stock: ${esc((it.items || []).map(i => ((S.pr.find(x => x.id === i.p) || {}).nombre || '?') + ' ×' + i.n).join(', '))} (por cada kit).</p>` : ''}<label>Cantidad<input id="vq" type="number" inputmode="numeric" min="1" value="1"></label><label>¿A qué cliente se lo vendés? (queda en su ficha)<select id="vcl">${optsCli(preAj, pre, 'Sin cliente')}</select></label>${todosCli('vcl', 'Sin cliente')}<label>¿De dónde sale?<select id="vor"><option value="stock">📦 De nuestro stock</option><option value="farina">🏪 De Farina (consignación)</option></select></label><label>¿Se cobró?<select id="vco"><option value="si">Sí, cobrada</option><option value="no">No, queda pendiente</option></select></label><button class="btn" data-a="okVenta" data-id="${id}" data-tipo="${tipo}">Registrar venta</button>`);
 }
 function renderAll() {
   $('#chipsMap').innerHTML = chips(); $('#chipsList').innerHTML = chips();
@@ -1799,7 +1843,7 @@ function listaPedidos() {
 }
 function verPedido(id) {
   const pe = S.ped.find(x => x.id === id), c = S.c.find(x => x.id === pe.cliente_id) || {};
-  sheet(`<h2>Pedido de ${esc(c.nombre || 'cliente')}</h2><p class="sub">${esc(c.direccion || '')} · ${new Date(pe.creado).toLocaleString('es-AR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}</p>${(pe.items || []).map(i => `<div class="row"><div class="grow"><b>${esc(i.nombre)} ×${i.n}</b><small>${peso(i.precio)} c/u</small></div><div class="num"><b>${peso(i.precio * i.n)}</b></div></div>`).join('')}<div class="stats"><div><small>Total</small><b>${peso(pe.total)}</b></div><div><small>Forma de pago</small><b style="font-size:16px">${PAGO[pe.pago]}</b></div></div><p class="who">${origenTxt(pe)} · <span class="tag ${pe.estado}">${EST[pe.estado]}</span></p>${pe.nota ? `<p class="note">“${esc(pe.nota)}”</p>` : ''}${pe.estado === 'nuevo' || pe.estado === 'confirmado' ? `<h3>Coordinación</h3><div class="cobro"><label>¿Cuándo se lo lleva?<input id="pcF" type="date" value="${pe.entrega || ''}"></label><label>¿Quién lo lleva?<select id="pcQ"><option value="">Todavía no sé</option>${pileteros().map(p => `<option value="${p.id}" ${p.id === pe.lleva_id ? 'selected' : ''}>${esc(p.nombre)}</option>`).join('')}</select></label><label>¿Cómo paga?<select id="pcP">${Object.entries(PAGO).map(([k, t]) => `<option value="${k}" ${k === pe.pago ? 'selected' : ''}>${t}</option>`).join('')}</select></label><label>¿Cómo se coordinó? (lo ve el equipo)<textarea id="pcK" rows="2" maxlength="1000" placeholder="Ej: lo llevo el jueves con la visita, paga en efectivo">${esc(pe.coordinacion || '')}</textarea></label><button class="btn" data-a="pedCoord" data-id="${pe.id}" style="margin-top:0">Guardar coordinación</button></div>` : `${pe.entrega || pe.lleva_id || pe.coordinacion ? `<p class="sub">${pe.lleva_id ? '🚚 ' + esc(nom(pe.lleva_id)) : ''}${pe.entrega ? ' · 📅 ' + new Date(pe.entrega + 'T12:00').toLocaleDateString('es-AR') : ''}</p>${pe.coordinacion ? `<p class="note">💬 ${esc(pe.coordinacion)}</p>` : ''}` : ''}`}${pe.estado === 'entregado' && (pe.venta_ids || []).length ? (() => { const vs = S.vt.filter(v => pe.venta_ids.includes(v.id)), pend = vs.some(v => v.cobrado === false); return `<div class="pend"><div><small>Cobro de la venta</small><b>${pend ? 'Pendiente' : 'Cobrada ✓'}</b></div><button class="btn ${pend ? '' : 'sec'}" data-a="cobroPed" data-id="${pe.id}">${pend ? '💵 Marcar cobrada' : 'Deshacer'}</button></div>`; })() : ''}${pe.estado === 'nuevo' ? `<button class="btn" data-a="pedConfirmar" data-id="${pe.id}">Confirmar pedido${pe.origen === 'equipo' ? '' : ' (el cliente lo ve)'}</button>` : ''}${pe.estado === 'nuevo' || pe.estado === 'confirmado' ? `<label>Al entregarlo, ¿se cobró?<select id="pco"><option value="no">No, queda pendiente en su cuenta</option><option value="si">Sí, ya está cobrado</option></select></label><button class="btn" data-a="pedEntregar" data-id="${pe.id}">Entregado: registrar la venta</button>` : ''}${misCli(c.id) ? `<button class="btn sec" data-a="chat" data-id="${c.id}">Escribirle al cliente</button>` : ''}${pe.estado === 'nuevo' || pe.estado === 'confirmado' ? `<button class="btn sec" data-a="pedCancelar" data-id="${pe.id}">Cancelar pedido</button>` : ''}`);
+  sheet(`<h2>Pedido de ${esc(c.nombre || 'cliente')}</h2><p class="sub">${esc(c.direccion || '')} · ${new Date(pe.creado).toLocaleString('es-AR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}</p>${(pe.items || []).map(i => `<div class="row"><div class="grow"><b>${esc(i.nombre)} ×${i.n}</b><small>${peso(i.precio)} c/u</small></div><div class="num"><b>${peso(i.precio * i.n)}</b></div></div>`).join('')}<div class="stats"><div><small>Total</small><b>${peso(pe.total)}</b></div><div><small>Forma de pago</small><b style="font-size:16px">${PAGO[pe.pago]}</b></div></div><p class="who">${origenTxt(pe)} · <span class="tag ${pe.estado}">${EST[pe.estado]}</span></p>${pe.nota ? `<p class="note">“${esc(pe.nota)}”</p>` : ''}${pe.estado === 'nuevo' || pe.estado === 'confirmado' ? `<h3>Coordinación</h3><div class="cobro"><label>¿Cuándo se lo lleva?<input id="pcF" type="date" value="${pe.entrega || ''}"></label><label>¿Quién lo lleva?<select id="pcQ"><option value="">Todavía no sé</option>${pileteros().map(p => `<option value="${p.id}" ${p.id === pe.lleva_id ? 'selected' : ''}>${esc(p.nombre)}</option>`).join('')}</select></label><label>¿Cómo paga?<select id="pcP">${Object.entries(PAGO).map(([k, t]) => `<option value="${k}" ${k === pe.pago ? 'selected' : ''}>${t}</option>`).join('')}</select></label><label>¿Cómo se coordinó? (lo ve el equipo)<textarea id="pcK" rows="2" maxlength="1000" placeholder="Ej: lo llevo el jueves con la visita, paga en efectivo">${esc(pe.coordinacion || '')}</textarea></label><button class="btn" data-a="pedCoord" data-id="${pe.id}" style="margin-top:0">Guardar coordinación</button></div>` : `${pe.entrega || pe.lleva_id || pe.coordinacion ? `<p class="sub">${pe.lleva_id ? '🚚 ' + esc(nom(pe.lleva_id)) : ''}${pe.entrega ? ' · 📅 ' + new Date(pe.entrega + 'T12:00').toLocaleDateString('es-AR') : ''}</p>${pe.coordinacion ? `<p class="note">💬 ${esc(pe.coordinacion)}</p>` : ''}` : ''}`}${pe.estado === 'entregado' && (pe.venta_ids || []).length ? (() => { const vs = S.vt.filter(v => pe.venta_ids.includes(v.id)), pend = vs.some(v => v.cobrado === false); return `<div class="pend"><div><small>Cobro de la venta</small><b>${pend ? 'Pendiente' : 'Cobrada ✓'}</b></div><button class="btn ${pend ? '' : 'sec'}" data-a="cobroPed" data-id="${pe.id}">${pend ? '💵 Marcar cobrada' : 'Deshacer'}</button></div>`; })() : ''}${pe.estado === 'nuevo' ? `<button class="btn" data-a="pedConfirmar" data-id="${pe.id}">Confirmar pedido${pe.origen === 'equipo' ? '' : ' (el cliente lo ve)'}</button>` : ''}${pe.estado === 'nuevo' || pe.estado === 'confirmado' ? `<label>Al entregarlo, ¿se cobró?<select id="pco"><option value="no">No, queda pendiente en su cuenta</option><option value="si">Sí, ya está cobrado</option></select></label><label>¿De dónde salen los productos?<select id="por"><option value="stock" ${esAbono(c) ? '' : 'selected'}>📦 De nuestro stock</option><option value="farina" ${esAbono(c) ? 'selected' : ''}>🏪 De Farina (consignación)</option></select></label><button class="btn" data-a="pedEntregar" data-id="${pe.id}">Entregado: registrar la venta</button>` : ''}${misCli(c.id) ? `<button class="btn sec" data-a="chat" data-id="${c.id}">Escribirle al cliente</button>` : ''}${pe.estado === 'nuevo' || pe.estado === 'confirmado' ? `<button class="btn sec" data-a="pedCancelar" data-id="${pe.id}">Cancelar pedido</button>` : ''}`);
 }
 // Mensajes con el cliente
 function bubbles(ms, c) {
@@ -2353,11 +2397,26 @@ async function act(e) {
       await del('k', 'kits', d.id); closeSheet(); renderAll(); return toast('Kit eliminado');
     case 'venderP': return venta('p', d.id);
     case 'venderK': return venta('k', d.id);
+    case 'farNuevo': return hojaFarina();
+    case 'farOk': {
+      const items = [...document.querySelectorAll('.farN')].map(i => ({ t: 'p', id: i.dataset.id, n: Math.floor(+i.value || 0) })).filter(x => x.n > 0);
+      if (!items.length) return toast('Poné cuántas unidades sacaste');
+      t.disabled = true;
+      try { await rpc('farina_retirar', { p_items: items, p_cliente: $('#farC').value || null, p_nota: $('#farX').value.trim() || null }); } catch (e) { t.disabled = false; return toast(e.message); }
+      son('ok'); closeSheet(); S.inv = 'far'; renderAll(); return toast('Anotado en la cuenta de Farina 🏪');
+    }
+    case 'farPagar': {
+      if (!confirm(`¿Registrar que le pagaron ${peso(farDeuda())} a Farina? Se marcan como pagados todos los retiros pendientes.`)) return;
+      t.disabled = true;
+      try { await rpc('farina_pagar', { p_nota: null }); } catch (e) { t.disabled = false; return toast(e.message); }
+      son('ok'); renderAll(); return toast('Pago a Farina registrado ✓');
+    }
     case 'okVenta': {
       const q = Math.max(1, Math.floor(+$('#vq').value || 1));
       t.disabled = true;
-      try { await rpc('vender', { p_tipo: d.tipo, p_item: d.id, p_cant: q, p_cliente: $('#vcl').value || null, p_cobrado: $('#vco').value === 'si' }); } finally { t.disabled = false; }
-      closeSheet(); renderAll(); return toast('Venta registrada');
+      const fa = $('#vor').value === 'farina';
+      try { await rpc('vender_origen', { p_tipo: d.tipo, p_item: d.id, p_cant: q, p_cliente: $('#vcl').value || null, p_cobrado: $('#vco').value === 'si', p_farina: fa }); } finally { t.disabled = false; }
+      closeSheet(); renderAll(); return toast(fa ? 'Venta registrada · quedó en la cuenta de Farina 🏪' : 'Venta registrada');
     }
     case 'pagar': {
       const dd = deudaPil(S.me.id);
@@ -2609,7 +2668,7 @@ async function act(e) {
     }
     case 'pedEntregar': {
       t.disabled = true;
-      try { await rpc('entregar_pedido', { p_id: d.id, p_cobrado: $('#pco').value === 'si' }); if (sb) await cargarPortal(true); }
+      try { await rpc('entregar_pedido_origen', { p_id: d.id, p_cobrado: $('#pco').value === 'si', p_farina: $('#por').value === 'farina' }); if (sb) await cargarPortal(true); }
       finally { t.disabled = false; }
       son('ok'); closeSheet(); renderAll(); return toast('Pedido entregado: la venta quedó registrada');
     }
