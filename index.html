@@ -119,6 +119,17 @@ details.plg .plgB .cobro{box-shadow:none;padding:0;background:none;margin:0}
 .abub{align-self:flex-start;max-width:85%;background:#eef2f8;border-radius:16px 16px 16px 4px;padding:9px 12px;font-size:15px;white-space:pre-wrap}
 .abub.yo{align-self:flex-end;background:#0b2545;color:#fff;border-radius:16px 16px 4px 16px}
 .abub small{display:block;font-size:11px;opacity:.65;margin-top:3px}
+.invcs{display:flex;flex-direction:column;gap:10px;margin:6px 0 18px}
+.invc{display:flex;align-items:center;gap:14px;width:100%;text-align:left;font:inherit;color:inherit;background:#fff;border:0;border-radius:22px;padding:16px 16px;box-shadow:0 6px 18px #0b25451a;cursor:pointer;position:relative}
+.invc .ii{width:48px;height:48px;border-radius:16px;display:grid;place-items:center;font-size:26px;background:#eef3fb;flex:none}
+.invc b{display:block;font-size:17px}.invc small{display:block;color:#6e6e73;font-size:13px;line-height:1.35;margin-top:2px}
+.invc .chev{font-style:normal;font-size:26px;color:#a0a8b5;margin-left:4px}
+.invc .nb{position:static;margin-left:auto;min-width:24px;height:24px;border-radius:12px;background:#D72113;color:#fff;font-size:12px;font-weight:700;font-style:normal;display:grid;place-items:center;padding:0 7px}
+#seg:has(.invcs){display:block;overflow:visible;padding:0}
+.invc.big{padding:20px 18px}.invc.big .ii{width:56px;height:56px;font-size:30px}.invc.big b{font-size:20px}
+.invc.on{background:linear-gradient(160deg,#173a6b,#0b2545);color:#fff}.invc.on small{color:#ffffffb8}.invc.on .ii{background:#ffffff1f}.invc.on .chev{color:#fff;transform:rotate(90deg)}
+.invc.sec{background:transparent;box-shadow:inset 0 0 0 1px #0b25451f;padding:11px 14px}.invc.sec .ii{width:38px;height:38px;font-size:20px;border-radius:12px}.invc.sec b{font-size:15px}
+.invc.sec.on{background:linear-gradient(160deg,#173a6b,#0b2545)}
 .tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0 8px}
 .tile{position:relative;text-align:left;font:inherit;color:#fff;border:0;border-radius:24px;padding:16px 14px 14px;min-height:150px;display:flex;flex-direction:column;justify-content:flex-end;gap:4px;cursor:pointer;overflow:hidden;
   background:radial-gradient(120% 90% at 85% 10%,rgba(255,255,255,.16),transparent 55%),linear-gradient(160deg,#173a6b,#0b2545);box-shadow:0 8px 22px #0b25452e}
@@ -518,7 +529,7 @@ const CFG = { url: 'https://gqromisweyqvdeeahxnl.supabase.co', key: 'sb_publisha
 
 const sb = CFG.url ? supabase.createClient(CFG.url, CFG.key) : null;
 const COLORS = ['#2563EB', '#0E9F6E', '#F59E0B', '#DB2777', '#7C3AED', '#0891B2'];
-const S = { ac: [], adm: [], ap: [], tr: [], ms: [], msg: [], ped: [], rec: [], chat: null, chatFoto: null, p: [], c: [], h: [], v: [], r: [], pg: [], vt: [], fo: [], vcl: null, mov: [], co: {}, vc: {}, pr: [], k: [], inv: 'herr', ctab: 'cli', rc: [], av: [], mgl: [], sol: [], pz: [], aj: {}, eq: [], mg: new Set(), mes: '', me: null, F: null, u: [], sel: '', share: false, modo: 'auto' };
+const S = { ac: [], adm: [], ap: [], tr: [], ms: [], msg: [], ped: [], rec: [], chat: null, chatFoto: null, p: [], c: [], h: [], v: [], r: [], pg: [], vt: [], fo: [], vcl: null, mov: [], co: {}, vc: {}, pr: [], k: [], inv: 'ped', ctab: 'cli', rc: [], av: [], mgl: [], sol: [], pz: [], aj: {}, eq: [], mg: new Set(), mes: '', me: null, F: null, u: [], sel: '', share: false, modo: 'auto' };
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[m]));
 const P = id => S.p.find(x => x.id === id);
@@ -1632,7 +1643,12 @@ function verVenta(id) {
 }
 function renderInv() {
   const hr = S.inv === 'herr', pe = S.inv === 'ped', np = misPed().filter(x => x.estado === 'nuevo').length;
-  $('#seg').innerHTML = `<button class="chip ${hr ? 'on' : ''}" data-a="invtab" data-id="herr">Herramientas</button><button class="chip ${!hr && !pe ? 'on' : ''}" data-a="invtab" data-id="prod">Productos y kits${isGestor() && lowP().length ? ' ⚠ ' + lowP().length : ''}</button><button class="chip ${pe ? 'on' : ''}" data-a="invtab" data-id="ped">🧾 Pedidos${np ? `<i class="nb">${np}</i>` : ''}</button>`;
+  const pp = misPed(), nc = pp.filter(x => x.estado === 'confirmado').length, low = isGestor() ? lowP().length : 0, prom = promosActivas().length;
+  const card = (k, ic, t, sub, cls) => `<button class="invc ${cls || ''} ${S.inv === k ? 'on' : ''}" data-a="invtab" data-id="${k}"><span class="ii">${ic}</span><span class="grow"><b>${t}</b><small>${sub}</small></span>${k === 'ped' && np ? `<i class="nb">${np}</i>` : ''}<i class="chev">›</i></button>`;
+  $('#seg').innerHTML = `<div class="invcs">` +
+    card('ped', '🧾', 'Pedidos', np || nc ? [np ? `${np} ${np === 1 ? 'nuevo' : 'nuevos'}` : '', nc ? `${nc} para entregar` : ''].filter(Boolean).join(' · ') : 'Todo al día ✓', 'big') +
+    card('prod', '🛍️', 'Productos y kits', `La tienda · ${S.pr.length} ${S.pr.length === 1 ? "producto" : "productos"} · ${S.k.length} ${S.k.length === 1 ? "kit" : "kits"}${prom ? ` · 🏷️ ${prom} en promo` : ''}${low ? ` · ⚠ ${low} con poco stock` : ''}`) +
+    card('herr', '🧰', 'Herramientas', `${S.h.length} ${S.h.length === 1 ? 'herramienta' : 'herramientas'} · quién tiene cada una`, 'sec') + `</div>`;
   $('#listH').hidden = !hr; $('#listP').hidden = hr || pe; $('#listPe').hidden = !pe;
   const f = $('#fabH'); f.hidden = !isGestor() && !pe; f.textContent = pe ? '+ Pedido' : hr ? '+ Herramienta' : '+ Producto'; f.dataset.a = pe ? 'nuevoPed' : hr ? 'nuevaH' : 'nuevoP';
   if (pe) renderPed(); else if (hr) renderHerr(); else renderProd();
