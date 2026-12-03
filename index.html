@@ -119,6 +119,12 @@ details.plg .plgB .cobro{box-shadow:none;padding:0;background:none;margin:0}
 .abub{align-self:flex-start;max-width:85%;background:#eef2f8;border-radius:16px 16px 16px 4px;padding:9px 12px;font-size:15px;white-space:pre-wrap}
 .abub.yo{align-self:flex-end;background:#0b2545;color:#fff;border-radius:16px 16px 4px 16px}
 .abub small{display:block;font-size:11px;opacity:.65;margin-top:3px}
+.scm{display:flex;gap:12px;align-items:flex-start;background:#fff;border-radius:18px;padding:14px;margin:0 0 10px;box-shadow:0 4px 14px #0b25451a;cursor:pointer;position:relative}
+.scm.nuevo{box-shadow:inset 3px 0 0 #1d4ed8,0 4px 14px #0b25451a}
+.scm .si{font-size:24px;line-height:1}.scm b{display:block;font-size:15.5px}.scm small{display:block;color:#6e6e73;font-size:12px;margin-top:2px}
+.scm p{margin:6px 0 0;color:#3a3a3c;font-size:14px;line-height:1.4}
+.scm .ndot{width:10px;height:10px;border-radius:50%;background:#1d4ed8;flex:none;margin-top:6px}
+.sctexto{background:#f4f7fc;border-radius:16px;padding:14px 16px;font-size:15px;line-height:1.5;margin:8px 0 14px}
 .invcs{display:flex;flex-direction:column;gap:10px;margin:6px 0 18px}
 .invc{display:flex;align-items:center;gap:14px;width:100%;text-align:left;font:inherit;color:inherit;background:#fff;border:0;border-radius:22px;padding:16px 16px;box-shadow:0 6px 18px #0b25451a;cursor:pointer;position:relative}
 .invc .ii{width:48px;height:48px;border-radius:16px;display:grid;place-items:center;font-size:26px;background:#eef3fb;flex:none}
@@ -529,7 +535,7 @@ const CFG = { url: 'https://gqromisweyqvdeeahxnl.supabase.co', key: 'sb_publisha
 
 const sb = CFG.url ? supabase.createClient(CFG.url, CFG.key) : null;
 const COLORS = ['#2563EB', '#0E9F6E', '#F59E0B', '#DB2777', '#7C3AED', '#0891B2'];
-const S = { far: [], farP: [], ac: [], adm: [], ap: [], tr: [], ms: [], msg: [], ped: [], rec: [], chat: null, chatFoto: null, p: [], c: [], h: [], v: [], r: [], pg: [], vt: [], fo: [], vcl: null, mov: [], co: {}, vc: {}, pr: [], k: [], inv: 'ped', ctab: 'cli', rc: [], av: [], mgl: [], sol: [], pz: [], aj: {}, eq: [], mg: new Set(), mes: '', me: null, F: null, u: [], sel: '', share: false, modo: 'auto' };
+const S = { scm: [], scfg: null, scf: 'todos', scPrueba: false, far: [], farP: [], ac: [], adm: [], ap: [], tr: [], ms: [], msg: [], ped: [], rec: [], chat: null, chatFoto: null, p: [], c: [], h: [], v: [], r: [], pg: [], vt: [], fo: [], vcl: null, mov: [], co: {}, vc: {}, pr: [], k: [], inv: 'ped', ctab: 'cli', rc: [], av: [], mgl: [], sol: [], pz: [], aj: {}, eq: [], mg: new Set(), mes: '', me: null, F: null, u: [], sel: '', share: false, modo: 'auto' };
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[m]));
 const P = id => S.p.find(x => x.id === id);
@@ -626,6 +632,12 @@ function demo() {
     { id: 'h7', nombre: 'Barrehojas', estado: 'en_uso', usuario_id: 'p2', propietario_id: 'p2' }
   ];
   const ago = m => new Date(Date.now() - m * 6e4).toISOString();
+  S.scfg = { activo: true, clave: 'clave-real-de-ejemplo', clave_prueba: 'clave-prueba-de-ejemplo' };
+  S.scm = [
+    { id: 'sc1', tipo: 'reporte', agente: 'Parte diario', titulo: 'Parte del día · jueves', texto: '**Hoy hay 9 visitas** (José 5, Mariano 4) y 1 trabajo: recuperación de agua verde en Familia Rossi a las 8:30.\n\n**Ayer** se hicieron 7 de 8 visitas. Quedó sin hacer: Laura Gómez.\n\n**Atención**\n- Cloro granulado 90%: quedan 3 (mínimo 8).\n- Ventas sin cobrar hace más de 15 días: $18.000 (2 clientes).', estado: 'nuevo', prueba: false, creado: ago(40) },
+    { id: 'sc2', tipo: 'alerta', agente: 'Parte diario', titulo: 'Familia Rossi lleva 27 días sin visita', texto: 'Tiene visitas programadas cada semana pero la última fue el 6/11. ¿Se suspendió el servicio o hay que reprogramar?', estado: 'nuevo', prueba: false, creado: ago(39) },
+    { id: 'sc3', tipo: 'borrador', agente: 'Comunicación', titulo: 'Recordatorio de pago · Familia Pérez', cliente_id: 'c1', canal: 'whatsapp', texto: 'Hola! ¿Cómo andan? Les escribimos de José Carrizo e Hijos para recordarles que quedó pendiente el pago de las pastillas multiacción ($12.000). Cualquier cosa nos avisan. ¡Gracias!', estado: 'leido', prueba: false, creado: ago(60 * 26) }
+  ];
   S.madm = [{ id: 'ma1', administracion_id: 'a1', de_adm: true, texto: 'Hola José, ¿el jueves pueden pasar por el Mirador? Hay una reunión de consorcio y quieren ver la pileta limpia.', creado: ago(90), leido_equipo: false }];
   S.asol = [{ id: 'as1', administracion_id: 'a1', nombre: 'Edificio Altamar', direccion: 'Bv. Marítimo 3100', visitas_semana: 2, contacto: 'Pablo Gómez', contacto_tel: '2234998877', nota: 'Pileta en terraza, temporada desde diciembre', estado: 'pendiente', creado: ago(30) }];
   S.u = [
@@ -699,7 +711,7 @@ async function load() {
   const [p, c, h, v, r, vt, pr, k, pg, mv, co, vcs] = await Promise.all([sb.from('perfiles').select(), sb.from('clientes').select(), sb.from('herramientas').select(), sb.from('visitas').select(), sb.from('realizadas').select(), sb.from('ventas').select(), sb.from('productos').select(), sb.from('kits').select(), sb.from('pagos').select(), sb.from('movimientos').select().order('creado', { ascending: false }).limit(200), sb.from('costos').select(), sb.from('ventas_costos').select()]);
   S.p = p.data || []; S.c = c.data || []; await cargarPortal(true); S.h = h.data || []; S.v = v.data || []; S.r = r.data || []; S.vt = (vt.data || []).filter(x => !x.anulada); S.pr = pr.data || []; S.k = k.data || []; S.pg = pg.data || []; S.mov = mv.data || []; S.co = {}; (co.data || []).forEach(x => { S.co[x.producto_id] = +x.costo; }); S.vc = {}; (vcs.data || []).forEach(x => { S.vc[x.venta_id] = +x.costo; });
   await cargarTrabajos().catch(() => {});
-  await cargarAdm().catch(() => {}); await cargarFarina().catch(() => {});
+  await cargarAdm().catch(() => {}); await cargarFarina().catch(() => {}); await cargarSecretario().catch(() => {});
 }
 // ── Portal de clientes: mensajes sin leer, pedidos y recomendaciones
 async function cargarPortal(silencio) {
@@ -925,6 +937,7 @@ async function abrirDestino(url) {
   if (k === 'chat' && S.c.some(c => c.id === id)) { go('mapa'); return openChat(id); }
   if (k === 'pedido' && S.ped.some(p => p.id === id)) { S.inv = 'ped'; S.pf = 'pend'; go('inv'); renderAll(); return verPedido(id); }
   if (k === 'fotos' && S.c.some(c => c.id === id)) return verHist(id);
+  if (k === 'secretario') { await cargarSecretario().catch(() => {}); go('perfil'); renderAll(); return S.scm.some(m => m.id === id) ? verSc(id) : abrirSec('secr'); }
   if (k === 'adm') { await cargarAdm().catch(() => {}); go('perfil'); renderAll(); return nuevosAdm(id) ? chatAdm(id) : verAdm(id); }
   if (k === 'solicitud') { S.ctab = 'sol'; go('clientes'); return renderClients(); }
   if (k === 'equipo') { go('mapa'); await cargarEq(); return abrirEq(); }
@@ -1264,12 +1277,50 @@ const SECS = {
   obj: ['🎯', 'Objetivos', () => 'Del mes y de la empresa'],
   gan: ['👤', 'Mis ganancias', () => { const d = deudaPil(S.me.id).total; return d ? `Pagar ${peso(d)}` : 'Estás al día'; }],
   nuevos: ['🆕', 'Cuentas nuevas', () => { const n = S.p.filter(p => p.activo === false).length; return n ? `${n} para habilitar` : 'Ninguna'; }],
+  secr: ['🤖', 'Tu Secretario', () => { const n = scNuevos(); return n ? `${n} ${n === 1 ? 'mensaje nuevo' : 'mensajes nuevos'}` : S.scm.some(m => !m.prueba) ? 'Reportes, alertas y borradores' : 'Conectalo con Claude'; }],
   premio: ['🎁', 'Premio por recomendar', () => premioCfg().activo ? 'Activado' : 'Apagado'],
   cuenta: ['⚙️', 'Mi cuenta', () => 'Cobro, avisos, color, herramientas']
 };
+// ── Tu Secretario: lo que dejan los agentes de IA (Claude) por el conector
+const SCT = { reporte: ['📊', 'Reporte'], alerta: ['⚠️', 'Alerta'], sugerencia: ['💡', 'Sugerencia'], borrador: ['✉️', 'Borrador'] };
+const scNuevos = () => S.scm.filter(m => !m.prueba && m.estado === 'nuevo').length;
+const scLink = k => `${CFG.url || 'https://TU-PROYECTO.supabase.co'}/functions/v1/secretario/${k}`;
+const mdTxt = t => esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/^#{1,3} (.+)$/gm, '<b>$1</b>').replace(/^[-•] /gm, '• ').replace(/\n/g, '<br>');
+function secretarioHTML() {
+  const f = S.scf, l = S.scm.filter(m => m.prueba === S.scPrueba && (f === 'todos' ? m.estado !== 'descartado' : f === 'nuevos' ? m.estado === 'nuevo' : m.tipo === f && m.estado !== 'descartado'));
+  const chip = (k, t) => `<button class="chip ${f === k ? 'on' : ''}" data-a="scFiltro" data-id="${k}">${t}</button>`;
+  const cfg = S.scfg;
+  return `<p class="sub">Acá te escriben los agentes de Claude: partes diarios y semanales, alertas, sugerencias y borradores de mensajes para clientes. Los borradores nunca se mandan solos: los aprobás vos.</p>` +
+    `<div class="chips" style="margin:6px 0 10px">${chip('todos', 'Todos')}${chip('nuevos', 'Sin leer' + (scNuevos() ? ' · ' + scNuevos() : ''))}${chip('reporte', '📊 Reportes')}${chip('alerta', '⚠️ Alertas')}${chip('borrador', '✉️ Borradores')}${chip('sugerencia', '💡 Ideas')}</div>` +
+    (S.scPrueba ? `<p class="note">Estás viendo los mensajes del <b>modo prueba</b> (datos inventados).</p>` : '') +
+    (l.length ? l.map(m => { const [ic, tn] = SCT[m.tipo] || SCT.reporte, c = m.cliente_id ? S.c.find(x => x.id === m.cliente_id) : null; return `<div class="scm ${m.estado === 'nuevo' ? 'nuevo' : ''}" data-a="verSc" data-id="${m.id}"><span class="si">${ic}</span><div class="grow"><b>${esc(m.titulo)}</b><small>${tn}${m.agente ? ' · ' + esc(m.agente) : ''}${c ? ' · para ' + esc(c.nombre) : ''} · ${new Date(m.creado).toLocaleString('es-AR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</small><p>${esc(m.texto.replace(/[#*]/g, '').slice(0, 150))}${m.texto.length > 150 ? '…' : ''}</p></div>${m.estado === 'aprobado' ? '<span class="tag entregado">Aprobado</span>' : m.estado === 'nuevo' ? '<i class="ndot"></i>' : ''}</div>`; }).join('')
+      : `<p class="note">${S.scm.some(m => m.prueba === S.scPrueba) ? 'No hay mensajes con este filtro.' : S.scPrueba ? 'Todavía no hay mensajes de prueba.' : 'Todavía no hay mensajes. Conectá Claude (abajo) y programá el primer agente.'}</p>`) +
+    `<button class="btn sec" data-a="scPrueba">${S.scPrueba ? '← Ver los mensajes reales' : '🧪 Ver mensajes de prueba'}</button>` +
+    `<h3>🔌 Conexión con Claude</h3>` + (!cfg ? '<p class="note">Disponible con la app conectada.</p>' :
+      `<div class="cobro"><p class="sub" style="margin:0 0 8px">${cfg.activo ? '🟢 Conector prendido' : '🔴 Conector apagado: Claude no puede leer nada'}</p>
+      <b>Link real</b><p class="sub" style="word-break:break-all;margin:4px 0">${esc(scLink(cfg.clave))}</p><button class="btn sm" data-a="copiarTxt" data-id="${esc(scLink(cfg.clave))}">Copiar link real</button>
+      <b style="display:block;margin-top:12px">Link de prueba (datos inventados)</b><p class="sub" style="word-break:break-all;margin:4px 0">${esc(scLink(cfg.clave_prueba))}</p><button class="btn sm sec" data-a="copiarTxt" data-id="${esc(scLink(cfg.clave_prueba))}">Copiar link de prueba</button>
+      <p class="note" style="margin-top:12px">En Claude: <b>Configuración → Conectores → Agregar conector personalizado</b>. Nombre: "Tu Secretario" (o "Tu Secretario PRUEBA"), y pegás el link. Tratá el link como una contraseña: quien lo tenga puede leer los datos de la empresa.</p>
+      <button class="btn sec" data-a="scActivar">${cfg.activo ? 'Apagar el conector' : 'Prender el conector'}</button><button class="btn sec" data-a="scRegenerar">🔑 Cambiar la clave (los links viejos dejan de andar)</button></div>`);
+}
+function verSc(id) {
+  const m = S.scm.find(x => x.id === id); if (!m) return;
+  const [ic, tn] = SCT[m.tipo] || SCT.reporte, c = m.cliente_id ? S.c.find(x => x.id === m.cliente_id) : null, tel = c ? c.telefono : null;
+  sheet(`<h2>${ic} ${esc(m.titulo)}</h2><p class="sub">${tn}${m.agente ? ' · ' + esc(m.agente) : ''} · ${new Date(m.creado).toLocaleString('es-AR', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}${m.prueba ? ' · 🧪 prueba' : ''}</p>` +
+    (m.tipo === 'borrador' ? `<p class="sub">${c ? `Para <b>${esc(c.nombre)}</b>${m.canal ? ' por ' + (m.canal === 'mail' ? 'mail' : 'WhatsApp') : ''}` : 'Borrador sin cliente asignado'}. Podés corregirlo antes de aprobarlo.</p><textarea id="scTx" rows="9">${esc(m.texto)}</textarea>` : `<div class="sctexto">${mdTxt(m.texto)}</div>`) +
+    (m.tipo === 'borrador' && m.estado !== 'aprobado' ? `${tel ? `<button class="btn wa" data-a="scAprobar" data-id="${m.id}" data-q="wa">✅ Aprobar y abrir WhatsApp</button>` : ''}<button class="btn ${tel ? 'sec' : ''}" data-a="scAprobar" data-id="${m.id}" data-q="copiar">✅ Aprobar y copiar el texto</button>` : '') +
+    (m.estado === 'aprobado' ? '<p class="note">✓ Aprobado.</p>' : '') +
+    (m.estado !== 'descartado' ? `<button class="btn sec" data-a="scDescartar" data-id="${m.id}">${m.tipo === 'borrador' ? 'Descartar borrador' : 'Archivar'}</button>` : '<p class="note">Archivado.</p>') + `<button class="btn sec" data-a="sec" data-id="secr">Volver</button>`);
+  if (m.estado === 'nuevo') scEstado(m, 'leido');
+}
+async function scEstado(m, e, texto) {
+  const f = { estado: e, actualizado: new Date().toISOString(), ...(texto != null ? { texto } : {}) };
+  Object.assign(m, f);
+  if (sb) { const r = await sb.from('secretario_mensajes').update(f).eq('id', m.id); if (r.error) toast(r.error.message); }
+}
 function tilesHTML() {
-  const ids = ['fact', 'deben', 'trab', 'edif', 'adms', 'ped', 'obj', ...(S.me.rol === 'administrador' ? [] : ['gan']), ...(S.p.some(p => p.activo === false) ? ['nuevos'] : []), 'premio', 'cuenta'];
-  return `<div class="tiles">${ids.map(k => { const [ic, t, sub] = SECS[k], alerta = (k === 'nuevos') || (k === 'ped' && S.ped.some(x => x.estado === 'nuevo')) || (k === 'adms' && (nuevosAdm() > 0 || solAdm().length > 0)); return `<button class="tile ${alerta ? 'alerta' : ''}" data-a="sec" data-id="${k}"><span class="ti">${ic}</span><b>${t}</b><small>${sub()}</small></button>`; }).join('')}</div>`;
+  const ids = ['secr', 'fact', 'deben', 'trab', 'edif', 'adms', 'ped', 'obj', ...(S.me.rol === 'administrador' ? [] : ['gan']), ...(S.p.some(p => p.activo === false) ? ['nuevos'] : []), 'premio', 'cuenta'];
+  return `<div class="tiles">${ids.map(k => { const [ic, t, sub] = SECS[k], alerta = (k === 'secr' && scNuevos() > 0) || (k === 'nuevos') || (k === 'ped' && S.ped.some(x => x.estado === 'nuevo')) || (k === 'adms' && (nuevosAdm() > 0 || solAdm().length > 0)); return `<button class="tile ${alerta ? 'alerta' : ''}" data-a="sec" data-id="${k}"><span class="ti">${ic}</span><b>${t}</b><small>${sub()}</small></button>`; }).join('')}</div>`;
 }
 function secContenido(k, cuenta) {
   if (k === 'fact') return equipoHTML();
@@ -1281,6 +1332,7 @@ function secContenido(k, cuenta) {
   if (k === 'obj') return objetivosHTML() || '<p class="note">Sin objetivos.</p>';
   if (k === 'gan') return gananciasHTML();
   if (k === 'nuevos') return pendientesHTML() || '<p class="note">No hay cuentas para habilitar.</p>';
+  if (k === 'secr') return secretarioHTML();
   if (k === 'premio') return premioBox();
   if (k === 'cuenta') return cuenta;
   return '';
@@ -1358,6 +1410,11 @@ const valorAbono = (ab, vs) => +ab > 0 ? Math.round(+ab / (Math.max(+vs || 1, 1)
 const ADM = id => S.adm.find(a => a.id === id);
 const edificiosDe = id => S.c.filter(c => c.administracion_id === id);
 const mesHoy = () => ymd(new Date()).slice(0, 7);
+async function cargarSecretario() {
+  if (!sb || !isGestor()) return;
+  const [a, b] = await Promise.all([sb.from('secretario_mensajes').select().order('creado', { ascending: false }).limit(300), sb.from('secretario_config').select().eq('id', 1).maybeSingle()]);
+  if (!a.error) S.scm = a.data || []; if (!b.error) S.scfg = b.data;
+}
 async function cargarFarina() {
   if (!sb) return;
   if (isGestor()) { const [a, b] = await Promise.all([sb.from('farina_retiros').select().order('creado', { ascending: false }).limit(300), sb.from('farina_pagos').select().order('creado', { ascending: false }).limit(50)]); if (!a.error) S.far = a.data || []; if (!b.error) S.farP = b.data || []; }
@@ -2397,6 +2454,28 @@ async function act(e) {
       await del('k', 'kits', d.id); closeSheet(); renderAll(); return toast('Kit eliminado');
     case 'venderP': return venta('p', d.id);
     case 'venderK': return venta('k', d.id);
+    case 'verSc': return verSc(d.id);
+    case 'scFiltro': S.scf = d.id; return abrirSec('secr');
+    case 'scPrueba': S.scPrueba = !S.scPrueba; S.scf = 'todos'; return abrirSec('secr');
+    case 'scAprobar': {
+      const m = S.scm.find(x => x.id === d.id); if (!m) return;
+      const tx = ($('#scTx')?.value || m.texto).trim(), c = m.cliente_id ? S.c.find(x => x.id === m.cliente_id) : null;
+      await scEstado(m, 'aprobado', tx);
+      if (d.q === 'wa' && c?.telefono) window.open(`https://wa.me/${waNum(c.telefono)}?text=${encodeURIComponent(tx)}`, '_blank');
+      else { try { await navigator.clipboard.writeText(tx); toast('Aprobado y copiado ✓'); } catch (e) { toast('Aprobado ✓'); } }
+      son('ok'); renderPerfil(); return verSc(m.id);
+    }
+    case 'scDescartar': { const m = S.scm.find(x => x.id === d.id); if (!m) return; await scEstado(m, 'descartado'); renderPerfil(); return abrirSec('secr'); }
+    case 'scActivar': {
+      if (!S.scfg) return; const v = !S.scfg.activo;
+      if (sb) { const r = await sb.rpc('secretario_activar', { p_activo: v }); if (r.error) return toast(r.error.message); }
+      S.scfg.activo = v; renderPerfil(); return abrirSec('secr');
+    }
+    case 'scRegenerar': {
+      if (!confirm('¿Cambiar la clave? Los links que ya pegaste en Claude dejan de funcionar y vas a tener que pegar los nuevos.')) return;
+      if (sb) { const r = await sb.rpc('secretario_regenerar'); if (r.error) return toast(r.error.message); await cargarSecretario(); }
+      toast('Clave nueva lista. Actualizá el conector en Claude.'); return abrirSec('secr');
+    }
     case 'farNuevo': return hojaFarina();
     case 'farOk': {
       const items = [...document.querySelectorAll('.farN')].map(i => ({ t: 'p', id: i.dataset.id, n: Math.floor(+i.value || 0) })).filter(x => x.n > 0);
@@ -2792,6 +2871,7 @@ document.addEventListener('touchmove', e => { if (e.touches.length > 1 && !e.tar
 setInterval(() => {
   if (document.hidden || !S.me) return;
   pollU(); cargarPortal().catch(() => {});
+  if (sb && isGestor()) { const n0 = scNuevos(); cargarSecretario().then(() => { if (scNuevos() > n0) { son('plin'); if ($('#v-perfil')?.classList.contains('on') && !$('#sh').classList.contains('on')) renderPerfil(); } }).catch(() => {}); }
   if (sb && isGestor()) Promise.all([sb.from('mensajes_adm').select().order('creado').limit(1000), sb.from('adm_solicitudes').select().order('creado', { ascending: false }).limit(200)]).then(([m, q]) => { const n0 = nuevosAdm(), q0 = solAdm().length; if (!m.error) S.madm = m.data || []; if (!q.error) S.asol = q.data || []; if (nuevosAdm() > n0 || solAdm().length > q0) { son('plin'); if ($('#v-perfil')?.classList.contains('on') && !$('#sh').classList.contains('on')) renderPerfil(); } }).catch(() => {});
   if (S.chat && !$('#chatV').hidden) openChat(S.chat, true).catch(() => {});
   if ($('#eqV').hidden) cargarEq().catch(() => {});
