@@ -802,6 +802,15 @@ function localRpc(n, a) {
     for (const it of pe.items) { localRpc('vender_origen', { p_tipo: it.t, p_item: it.id, p_cant: it.n, p_cliente: pe.cliente_id, p_cobrado: a.p_cobrado, p_farina: a.p_farina }); pe.venta_ids.push(S.vt[0].id); }
     pe.estado = 'entregado'; return;
   }
+  if (n === 'venta_a_farina') {
+    const v = S.vt.find(x => x.id === a.p_id), q = a.p_cant; let vid = v.id;
+    if (q < v.cantidad) { const t = Math.round(v.total * q / v.cantidad); vid = crypto.randomUUID(); S.vt.unshift({ ...v, id: vid, nombre: v.nombre + ' · Farina', cantidad: q, total: t }); v.cantidad -= q; v.total -= t; }
+    else v.nombre += ' · Farina';
+    (v.items || [{ p: v.item_id, n: 1 }]).forEach(i => { const p = S.pr.find(x => x.id === i.p); if (p) p.stock += i.n * q; });
+    const fi = (v.items || [{ p: v.item_id, n: 1 }]).map(i => { const p = S.pr.find(x => x.id === i.p); return { p: i.p, nombre: p ? p.nombre : '?', n: i.n * q, costo: S.co[i.p] || 0 }; });
+    S.far.unshift({ id: crypto.randomUUID(), fecha: v.fecha, usuario_id: v.vendedor_id, cliente_id: v.cliente_id, venta_id: vid, items: fi, total: fi.reduce((t, x) => t + x.costo * x.n, 0), nota: 'Corrección de una venta', creado: new Date().toISOString() });
+    return vid;
+  }
   if (n === 'farina_retirar') {
     const fi = a.p_items.map(i => { const p = S.pr.find(x => x.id === i.id); return { p: p.id, nombre: p.nombre, n: i.n, costo: S.co[p.id] || 0 }; });
     S.far.unshift({ id: crypto.randomUUID(), fecha: ymd(new Date()), usuario_id: S.me.id, cliente_id: a.p_cliente, items: fi, total: fi.reduce((t, x) => t + x.costo * x.n, 0), nota: a.p_nota, creado: new Date().toISOString() }); return;
@@ -1617,11 +1626,13 @@ async function pollU() {
   if (!r.error) { S.u = r.data; renderUsers(); }
 }
 // Lo que el piletero le tiene que pagar a la empresa: el 30% de sus mantenimientos + los productos sin rendir (menos su comisión)
+const esFarV = v => / · Farina$/.test(v.nombre || '') || S.far.some(f => f.venta_id === v.id && !f.anulado);
 function deudaPil(pid) {
-  const rs = S.r.filter(r => r.piletero_id === pid && !r.pago_id && !r.abono), vs = S.vt.filter(v => v.vendedor_id === pid && !v.pago_id && !v.anulada);
+  const todas = S.vt.filter(v => v.vendedor_id === pid && !v.pago_id && !v.anulada), fv = todas.filter(esFarV);
+  const rs = S.r.filter(r => r.piletero_id === pid && !r.pago_id && !r.abono), vs = todas.filter(v => !esFarV(v));
   const m = sumar(rs).emp, pr = vs.reduce((a, v) => a + (+v.total || 0) * (1 - (+v.porc || 0) / 100), 0), comi = vs.reduce((a, v) => a + (+v.total || 0) * (+v.porc || 0) / 100, 0);
   const as = S.ac.filter(a => a.piletero_id === pid && !a.pago_id), ab = Math.round(as.reduce((a, x) => a + empAb(CLI(x.cliente_id), +x.monto || 0), 0));
-  return { rs, vs, as, m, pr, comi, ab, total: m + pr + ab };
+  return { rs, vs, as, m, pr, comi, ab, fv, ftot: fv.reduce((a, v) => a + (+v.total || 0), 0), total: m + pr + ab };
 }
 function gananciasHTML() {
   const mine = S.r.filter(r => r.piletero_id === S.me.id), mis = delMes(mine), s = sumar(mis.filter(r => !r.abono)), pend = sumar(mine.filter(r => !r.pago_id && !r.abono)), g = {};
@@ -1635,7 +1646,7 @@ function gananciasHTML() {
   }).join('');
   const pagos = S.pg.filter(x => x.piletero_id === S.me.id).sort((a, b) => ((b.fecha || '') + (b.creado || '')).localeCompare((a.fecha || '') + (a.creado || ''))).slice(0, 5);
   return `<div class="dh"><button class="arrow" data-a="mes" data-id="-1" aria-label="Mes anterior">‹</button><h3>Mis ganancias · ${mesTxt(S.mes)}</h3><button class="arrow" data-a="mes" data-id="1" aria-label="Mes siguiente">›</button></div><div class="stats"><div><small>Visitas hechas</small><b>${mis.length}</b></div><div><small>Clientes atendidos</small><b>${new Set(mis.map(r => r.cliente_id).filter(Boolean)).size}</b></div><div><small>Facturado por visitas</small><b>${peso(s.t)}</b></div><div><small>Tu parte (${PP}%)</small><b>${peso(s.mio)}</b></div><div><small>Para la empresa (${100 - PP}%)</small><b>${peso(s.emp)}</b></div><div><small>Productos que vendiste</small><b>${peso(prod)}</b></div><div><small>Tu comisión por productos (${+S.me.porc_productos || 0}%)</small><b>${peso(comi)}</b></div>${mab.length ? `<div><small>Abonos cobrados (${mab.length}) · tu ${PP}%</small><b>${peso(abPago)}</b></div>` : ''}${mtr.length ? `<div><small>Tus trabajos (${mtr.length})</small><b>${peso(trPago)}</b></div>` : ''}<div><small>Total tuyo del mes</small><b>${peso(s.mio + abPago + comi + trPago)}</b></div></div>` +
-    (() => { const dd = deudaPil(S.me.id); return `<div class="pend pendTodo"><div class="grow"><small>A pagar a la empresa</small><b>${peso(dd.total)}</b><div class="pdl"><span>🧽 Mantenimientos (${dd.rs.length})</span><span>${peso(dd.m)}</span></div><div class="pdl"><span>🧪 Productos (${dd.vs.length})${dd.comi ? ' · ya descontada tu comisión' : ''}</span><span>${peso(dd.pr)}</span></div>${dd.as.length || S.c.some(c => esAbono(c) && c.piletero_id === S.me.id) ? `<div class="pdl"><span>🏢 Abonos cobrados (${dd.as.length}) · ${100 - PP}%</span><span>${peso(dd.ab)}</span></div>` : ''}</div><button class="btn" data-a="pagar" ${dd.rs.length || dd.vs.length || dd.as.length ? '' : 'disabled'}>${dd.rs.length || dd.vs.length || dd.as.length ? 'Pagar todo · ' + peso(dd.total) : 'Estás al día ✓'}</button></div>`; })() +
+    (() => { const dd = deudaPil(S.me.id); return `<div class="pend pendTodo"><div class="grow"><small>A pagar a la empresa</small><b>${peso(dd.total)}</b><div class="pdl"><span>🧽 Mantenimientos (${dd.rs.length})</span><span>${peso(dd.m)}</span></div><div class="pdl"><span>🧪 Productos (${dd.vs.length})${dd.comi ? ' · ya descontada tu comisión' : ''}</span><span>${peso(dd.pr)}</span></div>${dd.fv.length ? `<div class="pdl" style="opacity:.75"><span>🏪 De Farina (${dd.fv.length}) · no se rinden</span><span>${peso(dd.ftot)}</span></div>` : ''}${dd.as.length || S.c.some(c => esAbono(c) && c.piletero_id === S.me.id) ? `<div class="pdl"><span>🏢 Abonos cobrados (${dd.as.length}) · ${100 - PP}%</span><span>${peso(dd.ab)}</span></div>` : ''}</div><button class="btn" data-a="pagar" ${dd.rs.length || dd.vs.length || dd.as.length ? '' : 'disabled'}>${dd.rs.length || dd.vs.length || dd.as.length ? 'Pagar todo · ' + peso(dd.total) : 'Estás al día ✓'}</button></div>`; })() +
     (misEd.length ? `<h3>🏢 Abonos de tus edificios · ${mesTxt(mesHoy())}</h3>` + misEd.map(c => { const x = cobroAb(c.id, mesHoy()); if (conAdm(c)) { const yp = pilAb(c.id, mesHoy()); return `<div class="row"><div class="grow"><b>${esc(c.nombre)}</b><small>Lo paga ${esc(admNom(c))} a la empresa · tu ${PP}% de la mano de obra: ${peso(pilAbM(c))}${yp ? ' · te lo pagó el ' + new Date(yp.fecha + 'T12:00').toLocaleDateString('es-AR') : ''}</small></div><span class="tag ${yp ? 'entregado' : 'nuevo'}">${yp ? 'Cobrado ✓' : 'Te lo paga la empresa'}</span></div>`; } return `<div class="row"><div class="grow"><b>${esc(c.nombre)}</b><small>${c.contacto ? esc(c.contacto) + ' · ' : ''}abono ${peso(c.abono)}</small></div>${x ? `<span class="tag entregado">Cobrado ✓</span>` : `<button class="btn sm" data-a="cobrarAb" data-id="${c.id}|${mesHoy()}">💵 Cobré</button>`}</div>`; }).join('') : '') +
     (sem || '<p class="note">Todavía no confirmaste visitas este mes. Tocá el check de cada visita en el calendario.</p>') +
     (pagos.length ? '<h3>Pagos a la empresa</h3>' + pagos.map(x => `<div class="row"><div class="grow"><b>${corto(new Date(x.fecha + 'T12:00'))}</b><small>${[x.visitas ? `${x.visitas} ${x.visitas === 1 ? 'visita' : 'visitas'}` : '', +x.ventas ? `${x.ventas} ${+x.ventas === 1 ? 'venta' : 'ventas'} (${peso(x.productos)})` : '', +x.abonos_n ? `${x.abonos_n} ${+x.abonos_n === 1 ? 'abono' : 'abonos'} (${peso(x.abonos)})` : ''].filter(Boolean).join(' · ')}</small></div><div class="num"><b>${peso(x.monto)}</b></div></div>`).join('') : '');
@@ -1727,10 +1738,14 @@ function renderProd() {
     (S.k.length ? '<div class="pgrid">' + S.k.map(k => `<div class="pcard">${promoTag(k)}${imgCard(k.nombre, true)}<div class="pb"><b>${esc(k.nombre)}</b><small>${esc((k.items || []).map(i => ((S.pr.find(x => x.id === i.p) || {}).nombre || '?') + ' ×' + i.n).join(', '))}</small>${promoPrecio(k)}${promoVig(k) && k.promo_regalo ? `<small class="a">🎁 ${esc(k.promo_regalo)}</small>` : ''}${margenHTML(k, 'k')}<small class="${kd(k) > 0 ? 'a' : 'u'}">Disponibles: ${kd(k)}</small>${isGestor() && kcost(k) ? `<small>Costo ${peso(kcost(k))} · ganancia ${peso(k.precio - kcost(k))}</small>` : ''}<div class="acts"><button class="btn sm" data-a="venderK" data-id="${k.id}">Vender</button>${isGestor() ? `<button class="btn sm sec" data-a="editarK" data-id="${k.id}">Editar</button>` : ''}</div></div></div>`).join('') + '</div>' : '<p class="note">No hay kits armados.</p>') +
     (pe.length ? `<button class="pedbar" data-a="pedidos"><i>💵</i><div class="grow"><b>Cobros pendientes · ${peso(fa(pe))}</b><small>Ahora están en Pedidos, abajo de todo</small></div><span>›</span></button>` : '') + (isGestor() ? gestionProd() : '');
 }
+function afPrev(id) {
+  const v = S.vt.find(x => x.id === id), q = Math.max(1, Math.min(v.cantidad, Math.floor(+$('#afq').value || 1)));
+  $('#afp').innerHTML = `Vuelven <b>${q}</b> al stock, se anotan en la cuenta de Farina y <b>${peso(Math.round(v.total * q / v.cantidad))}</b> dejan de rendirse a la empresa.${q < v.cantidad ? ` Las otras ${v.cantidad - q} siguen como del stock.` : ''}`;
+}
 function verVenta(id) {
   const v = S.vt.find(x => x.id === id); if (!v) return;
   const costo = +S.vc[v.id] || 0, com = (+v.total || 0) * (+v.porc || 0) / 100;
-  sheet(`<h2>${esc(v.nombre)} ×${v.cantidad}</h2><p class="sub">${new Date(v.fecha + 'T12:00').toLocaleDateString('es-AR', { day: 'numeric', month: 'long' })} · vendió ${esc(nom(v.vendedor_id))}${clN(v.cliente_id) ? ' · cliente ' + esc(clN(v.cliente_id)) : ''}</p><div class="stats"><div><small>Total</small><b>${peso(v.total)}</b></div><div><small>Cobro</small><b>${v.cobrado === false ? 'Pendiente' : 'Cobrada'}</b></div>${isGestor() ? `<div><small>Costo</small><b>${peso(costo)}</b></div><div><small>Ganancia real</small><b>${peso(v.total - costo - com)}</b></div>` : ''}</div>${puedeCobro(v) ? `<button class="btn" data-a="cobro" data-id="${v.id}">${v.cobrado === false ? 'Marcar como cobrada' : 'Marcar como pendiente'}</button>` : ''}${puedeAnular(v) ? `<button class="btn sec" data-a="anular" data-id="${v.id}">Anular venta</button>` : ''}`);
+  sheet(`<h2>${esc(v.nombre)} ×${v.cantidad}</h2><p class="sub">${new Date(v.fecha + 'T12:00').toLocaleDateString('es-AR', { day: 'numeric', month: 'long' })} · vendió ${esc(nom(v.vendedor_id))}${clN(v.cliente_id) ? ' · cliente ' + esc(clN(v.cliente_id)) : ''}</p><div class="stats"><div><small>Total</small><b>${peso(v.total)}</b></div><div><small>Cobro</small><b>${v.cobrado === false ? 'Pendiente' : 'Cobrada'}</b></div>${isGestor() ? `<div><small>Costo</small><b>${peso(costo)}</b></div><div><small>Ganancia real</small><b>${peso(v.total - costo - com)}</b></div>` : ''}</div>${puedeCobro(v) ? `<button class="btn" data-a="cobro" data-id="${v.id}">${v.cobrado === false ? 'Marcar como cobrada' : 'Marcar como pendiente'}</button>` : ''}${!v.pago_id && !v.anulada && !esFarV(v) && (isGestor() || v.vendedor_id === S.me.id) ? `<button class="btn sec" data-a="aFarina" data-id="${v.id}">🏪 Salió de Farina (corregir)</button>` : ''}${esFarV(v) ? '<p class="note">🏪 Salió de Farina: no se descontó del stock y no se rinde a la empresa.</p>' : ''}${puedeAnular(v) ? `<button class="btn sec" data-a="anular" data-id="${v.id}">Anular venta</button>` : ''}`);
 }
 function renderInv() {
   const hr = S.inv === 'herr', pe = S.inv === 'ped', fa = S.inv === 'far', np = misPed().filter(x => x.estado === 'nuevo').length;
@@ -2546,6 +2561,18 @@ async function act(e) {
       closeSheet(); renderAll(); return toast('Comisión guardada');
     }
     case 'verVenta': return verVenta(d.id);
+    case 'aFarina': {
+      const v = S.vt.find(x => x.id === d.id); if (!v) return;
+      sheet(`<h2>🏪 ¿Cuántas salieron de Farina?</h2><p class="sub">${esc(v.nombre)} ×${v.cantidad} · ${peso(v.total)}${clN(v.cliente_id) ? ' · ' + esc(clN(v.cliente_id)) : ''}</p><label>Unidades que sacaste de Farina<input id="afq" type="number" inputmode="numeric" min="1" max="${v.cantidad}" value="${v.cantidad}" oninput="afPrev('${v.id}')"></label><p class="sub" id="afp"></p><button class="btn" data-a="okFarina" data-id="${v.id}">Corregir</button><button class="btn sec" data-a="verVenta" data-id="${v.id}">Cancelar</button>`);
+      return afPrev(v.id);
+    }
+    case 'okFarina': {
+      const v = S.vt.find(x => x.id === d.id), q = Math.floor(+$('#afq').value || 0);
+      if (!v || q < 1 || q > v.cantidad) return toast(`Poné entre 1 y ${v ? v.cantidad : 1}`);
+      t.disabled = true;
+      try { await rpc('venta_a_farina', { p_id: v.id, p_cant: q }); } catch (e) { t.disabled = false; return toast(e.message); }
+      son('ok'); closeSheet(); renderAll(); return toast(`Listo: ${q} de Farina, no se rinden a la empresa`);
+    }
     case 'verCobroPed': return verCobroPed(d.id);
     case 'sec': return abrirSec(d.id);
     case 'copiarTxt': try { await navigator.clipboard.writeText(d.id); toast('Copiado ✓'); } catch (e) { toast('No se pudo copiar'); } return;
