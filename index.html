@@ -811,7 +811,7 @@ function localRpc(n, a) {
     const v = S.vt.find(x => x.id === a.p_id), q = a.p_cant; let vid = v.id;
     if (q < v.cantidad) { const t = Math.round(v.total * q / v.cantidad); vid = crypto.randomUUID(); S.vt.unshift({ ...v, id: vid, nombre: v.nombre + ' · Farina', cantidad: q, total: t }); v.cantidad -= q; v.total -= t; }
     else v.nombre += ' · Farina';
-    (v.items || [{ p: v.item_id, n: 1 }]).forEach(i => { const p = S.pr.find(x => x.id === i.p); if (p) p.stock += i.n * q; });
+    if (a.p_devolver !== false) (v.items || [{ p: v.item_id, n: 1 }]).forEach(i => { const p = S.pr.find(x => x.id === i.p); if (p) p.stock += i.n * q; });
     const fi = (v.items || [{ p: v.item_id, n: 1 }]).map(i => { const p = S.pr.find(x => x.id === i.p); return { p: i.p, nombre: p ? p.nombre : '?', n: i.n * q, costo: S.co[i.p] || 0 }; });
     S.far.unshift({ id: crypto.randomUUID(), fecha: v.fecha, usuario_id: v.vendedor_id, cliente_id: v.cliente_id, venta_id: vid, items: fi, total: fi.reduce((t, x) => t + x.costo * x.n, 0), nota: 'Corrección de una venta', creado: new Date().toISOString() });
     return vid;
@@ -1750,7 +1750,7 @@ function renderProd() {
 }
 function afPrev(id) {
   const v = S.vt.find(x => x.id === id), q = Math.max(1, Math.min(v.cantidad, Math.floor(+$('#afq').value || 1)));
-  $('#afp').innerHTML = `Vuelven <b>${q}</b> al stock, se anotan en la cuenta de Farina y <b>${peso(Math.round(v.total * q / v.cantidad))}</b> dejan de rendirse a la empresa.${q < v.cantidad ? ` Las otras ${v.cantidad - q} siguen como del stock.` : ''}`;
+  $('#afp').innerHTML = ($('#afm') && $('#afm').checked ? `El stock <b>no cambia</b>. Se anotan` : `Vuelven <b>${q}</b> al stock, se anotan`) + ` en la cuenta de Farina y <b>${peso(Math.round(v.total * q / v.cantidad))}</b> dejan de rendirse a la empresa.${q < v.cantidad ? ` Las otras ${v.cantidad - q} siguen como del stock.` : ''}`;
 }
 function verVenta(id) {
   const v = S.vt.find(x => x.id === id); if (!v) return;
@@ -2590,14 +2590,14 @@ async function act(e) {
     case 'verVenta': return verVenta(d.id);
     case 'aFarina': {
       const v = S.vt.find(x => x.id === d.id); if (!v) return;
-      sheet(`<h2>🏪 ¿Cuántas salieron de Farina?</h2><p class="sub">${esc(v.nombre)} ×${v.cantidad} · ${peso(v.total)}${clN(v.cliente_id) ? ' · ' + esc(clN(v.cliente_id)) : ''}</p><label>Unidades que sacaste de Farina<input id="afq" type="number" inputmode="numeric" min="1" max="${v.cantidad}" value="${v.cantidad}" oninput="afPrev('${v.id}')"></label><p class="sub" id="afp"></p><button class="btn" data-a="okFarina" data-id="${v.id}">Corregir</button><button class="btn sec" data-a="verVenta" data-id="${v.id}">Cancelar</button>`);
+      sheet(`<h2>🏪 ¿Cuántas salieron de Farina?</h2><p class="sub">${esc(v.nombre)} ×${v.cantidad} · ${peso(v.total)}${clN(v.cliente_id) ? ' · ' + esc(clN(v.cliente_id)) : ''}</p><label>Unidades que sacaste de Farina<input id="afq" type="number" inputmode="numeric" min="1" max="${v.cantidad}" value="${v.cantidad}" oninput="afPrev('${v.id}')"></label><label style="display:flex;gap:10px;align-items:flex-start;font-weight:500"><input type="checkbox" id="afm" onchange="afPrev('${v.id}')" style="width:22px;height:22px;flex:none;margin-top:2px">Para poder venderlas, las había sumado al stock a mano (no devolverlas al stock)</label><p class="sub" id="afp"></p><button class="btn" data-a="okFarina" data-id="${v.id}">Corregir</button><button class="btn sec" data-a="verVenta" data-id="${v.id}">Cancelar</button>`);
       return afPrev(v.id);
     }
     case 'okFarina': {
       const v = S.vt.find(x => x.id === d.id), q = Math.floor(+$('#afq').value || 0);
       if (!v || q < 1 || q > v.cantidad) return toast(`Poné entre 1 y ${v ? v.cantidad : 1}`);
       t.disabled = true;
-      try { await rpc('venta_a_farina', { p_id: v.id, p_cant: q }); } catch (e) { t.disabled = false; return toast(e.message); }
+      try { await rpc('venta_a_farina', { p_id: v.id, p_cant: q, p_devolver: !$('#afm').checked }); } catch (e) { t.disabled = false; return toast(e.message); }
       son('ok'); closeSheet(); renderAll(); return toast(`Listo: ${q} de Farina, no se rinden a la empresa`);
     }
     case 'verCobroPed': return verCobroPed(d.id);
