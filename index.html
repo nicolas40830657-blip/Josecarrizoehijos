@@ -550,7 +550,7 @@ const isGestor = () => ['coordinador', 'administrador'].includes(S.me?.rol);
 const pileteros = () => S.p.filter(p => p.rol !== 'administrador' && p.activo !== false);
 const mesStats = k => {
   const rs = S.r.filter(r => (r.fecha || '').startsWith(k)), vs = S.vt.filter(v => (v.fecha || '').startsWith(k)), ps = S.pg.filter(x => (x.fecha || '').startsWith(k));
-  const comunes = rs.filter(r => !r.abono), sv = sumar(comunes), acs = S.ac.filter(a => a.mes === k), aps = S.ap.filter(x => x.mes === k && x.pagado), ab = { n: acs.length + aps.reduce((a, x) => a + edificiosDe(x.administracion_id).filter(esAbono).length, 0), t: acs.reduce((a, x) => a + (+x.monto || 0), 0) + aps.reduce((a, x) => a + (+x.monto || 0), 0), emp: acs.reduce((a, x) => a + empAb(CLI(x.cliente_id), +x.monto || 0), 0) + aps.reduce((a, x) => a + (+x.monto || 0) - edificiosDe(x.administracion_id).filter(esAbono).reduce((b, c) => b + pilAbM(c), 0), 0) }, tp = vs.reduce((a, v) => a + (+v.total || 0), 0), ts = trMes(k), tt = ts.reduce((a, t) => a + (+t.presupuesto || 0), 0);
+  const comunes = rs.filter(r => !r.abono), sv = sumar(comunes), acs = S.ac.filter(a => a.mes === k), aps = S.ap.filter(x => x.mes === k && x.pagado), ab = { n: acs.length + aps.reduce((a, x) => a + edificiosDe(x.administracion_id).filter(esAbono).length, 0), t: acs.reduce((a, x) => a + (+x.monto || 0), 0) + aps.reduce((a, x) => a + (+x.monto || 0), 0), emp: acs.reduce((a, x) => a + empAb(CLI(x.cliente_id), +x.monto || 0, x.prod), 0) + aps.reduce((a, x) => a + (+x.monto || 0) - edificiosDe(x.administracion_id).filter(esAbono).reduce((b, c) => b + pilAbM(c), 0), 0) }, tp = vs.reduce((a, v) => a + (+v.total || 0), 0), ts = trMes(k), tt = ts.reduce((a, t) => a + (+t.presupuesto || 0), 0);
   return { n: rs.length, piletas: new Set(rs.map(r => r.cliente_id).filter(Boolean)).size, visitas: sv.t, abN: ab.n, abonos: ab.t, abEmp: Math.round(ab.emp), prod: tp, trN: ts.length, trab: tt, trEmp: ts.reduce((a, t) => a + empTr(t), 0), total: sv.t + ab.t + tp + tt, emp: sv.emp, pagado: ps.reduce((a, x) => a + (+x.monto || 0), 0) };
 };
 const PORC = 0.7, PP = Math.round(PORC * 100); // 70% para el piletero, el resto para la empresa (visitas y trabajos)
@@ -561,9 +561,9 @@ const mesDe = k => new Date(+k.slice(0, 4), +k.slice(5, 7) - 1, 1, 12);
 const mesTxt = k => MES[mesDe(k).getMonth()] + ' ' + mesDe(k).getFullYear();
 const delMes = l => l.filter(r => (r.fecha || '').startsWith(S.mes));
 // Abono = mano de obra + productos (precio de venta). 70/30 solo sobre la mano de obra; los productos son de la empresa.
-const prodAb = (c, m) => Math.min(+(c?.abono_prod) || 0, m ?? (+(c?.abono) || 0));
-const pilAbM = (c, m) => { m = m ?? (+(c?.abono) || 0); return Math.round(Math.max(m - prodAb(c, m), 0) * PORC); };
-const empAb = (c, m) => (m ?? (+(c?.abono) || 0)) - pilAbM(c, m);
+const prodAb = (c, m, p) => Math.min(p != null ? Math.max(+p || 0, 0) : (+(c?.abono_prod) || 0), m ?? (+(c?.abono) || 0));
+const pilAbM = (c, m, p) => { m = m ?? (+(c?.abono) || 0); return Math.round(Math.max(m - prodAb(c, m, p), 0) * PORC); };
+const empAb = (c, m, p) => (m ?? (+(c?.abono) || 0)) - pilAbM(c, m, p);
 const CLI = id => S.c.find(x => x.id === id);
 const sumar = l => { const t = l.reduce((a, r) => a + (+r.valor || 0), 0); return { n: l.length, t, mio: t * PORC, emp: t * (1 - PORC) }; };
 const lunes = f => { const d = new Date(f + 'T12:00'); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d; };
@@ -1402,9 +1402,10 @@ function repVals() {
   const P = Math.max(+$('#ttP').value || 0, 0), a = Math.max(+$('#rpP').value || 0, 0), b = Math.max(+$('#rpE').value || 0, 0);
   return modoRep() === 'pct' ? { P, pago: Math.round(P * a / 100), emp: Math.round(P * b / 100), pa: a, pb: b } : { P, pago: a, emp: b, pa: P ? a / P * 100 : 0, pb: P ? b / P * 100 : 0 };
 }
+const empPctForm = () => { const v = $('#ttE'); return v && v.value !== '' ? Math.min(Math.max(+v.value || 0, 0), 100) : EMP_TR * 100; };
 function calcRep() {
   const el = document.getElementById('ttRep'); if (!el) return;
-  const P = Math.max(+$('#ttP').value || 0, 0), emp = Math.round(P * EMP_TR), rp = Math.max(+$('#ttRP').value || 0, 0), eq = leerEq(), et = eq.reduce((a, e) => a + e.pago, 0), resto = P - emp - rp - et;
+  const P = Math.max(+$('#ttP').value || 0, 0), emp = Math.round(P * empPctForm() / 100), rp = Math.max(+$('#ttRP').value || 0, 0), eq = leerEq(), et = eq.reduce((a, e) => a + e.pago, 0), resto = P - emp - rp - et;
   $('#rpEmp').textContent = peso(emp);
   const pc = v => P ? pctTxt(v / P * 100) : '';
   el.classList.toggle('mal', resto < 0);
@@ -1452,14 +1453,20 @@ function abonoBox(c) {
   if (!esAbono(c)) return '';
   if (conAdm(c)) { const pg = pagoAdm(c.administracion_id, mesHoy()), yp = pilAb(c.id, mesHoy()); return `<div class="box"><b>🏛️ Abono mensual · ${peso(c.abono)}</b><p class="sub" style="margin:4px 0 6px">Lo paga <b>${esc(admNom(c))}</b> a la empresa${yp ? ` · la empresa ya le pagó a ${esc(nom(yp.piletero_id))} su parte ✓` : ''}. ${repTxt(c)}</p><div class="row"><div class="grow"><b>Abono de ${mesTxt(mesHoy())}</b><small>${pg ? 'La administración pagó el ' + new Date(pg.fecha + 'T12:00').toLocaleDateString('es-AR') : 'Todavía no lo pagó'}</small></div><span class="tag ${pg ? 'entregado' : 'nuevo'}">${pg ? 'Pagado' : 'Pendiente'}</span></div></div>`; }
   const k = mesHoy(), a = cobroAb(c.id, k), ant = mesAnt(k, 1), aa = cobroAb(c.id, ant), puede = isGestor() || c.piletero_id === S.me.id;
-  const fila = (m, x) => `<div class="row"><div class="grow"><b>Abono de ${mesTxt(m)}</b><small>${x ? `Cobrado el ${new Date(x.fecha + 'T12:00').toLocaleDateString('es-AR')} · ${peso(x.monto)} · ${esc(nom(x.piletero_id))}${x.pago_id ? ' · rendido ✓' : ''}` : 'Todavía no se cobró'}</small></div>${x ? `<span class="tag entregado">Cobrado</span>${puede && !x.pago_id ? `<button class="btn sm sec" data-a="anularAb" data-id="${x.id}" aria-label="Deshacer">↶</button>` : ''}` : puede ? `<button class="btn sm" data-a="cobrarAb" data-id="${c.id}|${m}">💵 Cobré</button>` : '<span class="tag nuevo">Pendiente</span>'}</div>`;
-  return `<div class="box"><b>🏢 Abono mensual · ${peso(c.abono)}</b><p class="sub" style="margin:4px 0 6px">Lo cobra el piletero: ${PP}% para él, ${100 - PP}% para la empresa.</p>${fila(k, a)}${fila(ant, aa)}</div>`;
+  const fila = (m, x) => `<div class="row"><div class="grow"><b>Abono de ${mesTxt(m)}</b><small>${x ? `Cobrado el ${new Date(x.fecha + 'T12:00').toLocaleDateString('es-AR')} · ${peso(x.monto)}${prodAb(c, +x.monto || 0, x.prod) ? ` (mano de obra ${peso((+x.monto || 0) - prodAb(c, +x.monto || 0, x.prod))} + productos ${peso(prodAb(c, +x.monto || 0, x.prod))})` : ''} · ${esc(nom(x.piletero_id))}${x.pago_id ? ' · rendido ✓' : ''}` : 'Todavía no se cobró'}</small></div>${x ? `<span class="tag entregado">Cobrado</span>${puede && !x.pago_id ? `<button class="btn sm sec" data-a="editarAb" data-id="${x.id}" aria-label="Editar">✎</button><button class="btn sm sec" data-a="anularAb" data-id="${x.id}" aria-label="Deshacer">↶</button>` : ''}` : puede ? `<button class="btn sm" data-a="cobrarAb" data-id="${c.id}|${m}">💵 Cobré</button>` : '<span class="tag nuevo">Pendiente</span>'}</div>`;
+  return `<div class="box"><b>🏢 Abono mensual · ${peso(c.abono)}</b><p class="sub" style="margin:4px 0 6px">Lo cobra el piletero: ${PP}% de la mano de obra para él; el resto y los productos son de la empresa. Al cobrar anotás cuánto fue de cada cosa.</p>${fila(k, a)}${fila(ant, aa)}</div>`;
 }
-function hojaCobrarAb(cid, k) {
-  const c = S.c.find(x => x.id === cid);
-  sheet(`<h2>💵 Cobré el abono</h2><p class="sub">${esc(c.nombre)}${c.contacto ? ' · ' + esc(c.contacto) : ''}</p><label>Mes<select id="abM">${[0, 1, 2].map(i => mesAnt(mesHoy(), i)).filter(m => m === k || !cobroAb(cid, m)).map(m => `<option value="${m}" ${m === k ? 'selected' : ''}>${mesTxt(m)}</option>`).join('')}</select></label><label>¿Cuánto te pagaron? ($)<input id="abMo" type="number" inputmode="decimal" min="0" value="${+c.abono || ''}" oninput="document.getElementById('abRep').innerHTML=repAb(+this.value||0,'${cid}')"></label><div class="repBox" id="abRep">${repAb(+c.abono || 0, cid)}</div><p class="note">El ${100 - PP}% de la empresa se suma a tu "Pagar todo".</p><button class="btn" data-a="okCobrarAb" data-id="${cid}">Confirmar cobro</button><button class="btn sec" data-a="cerrar">Cancelar</button>`);
+function hojaCobrarAb(cid, k, x) {
+  const c = S.c.find(y => y.id === cid), monto = x ? +x.monto || 0 : +c.abono || 0, prod = x ? (x.prod != null ? +x.prod : prodAb(c, monto)) : prodAb(c, monto);
+  sheet(`<h2>${x ? '✎ Editar el cobro' : '💵 Cobré el abono'}</h2><p class="sub">${esc(c.nombre)}${c.contacto ? ' · ' + esc(c.contacto) : ''}</p>` +
+    (x ? `<p class="sub"><b>Abono de ${mesTxt(k)}</b></p>` : `<label>Mes<select id="abM">${[0, 1, 2].map(i => mesAnt(mesHoy(), i)).filter(m => m === k || !cobroAb(cid, m)).map(m => `<option value="${m}" ${m === k ? 'selected' : ''}>${mesTxt(m)}</option>`).join('')}</select></label>`) +
+    `<label>¿Cuánto te pagaron en total? ($)<input id="abMo" type="number" inputmode="decimal" min="0" value="${monto || ''}" oninput="abAct('${cid}')"></label>` +
+    `<label>De eso, ¿cuánto son productos? ($)<input id="abPr" type="number" inputmode="decimal" min="0" value="${prod || 0}" placeholder="0" oninput="abAct('${cid}')"></label><p class="sub" style="margin-top:-6px">Lo que va en productos sale del inventario y es todo de la empresa. El resto es mano de obra: ${PP}% para vos y ${100 - PP}% para la empresa.</p>` +
+    `<div class="repBox" id="abRep" style="grid-template-columns:1fr 1fr">${repAb(monto, cid, prod)}</div>` +
+    `<button class="btn" data-a="${x ? 'okEditarAb' : 'okCobrarAb'}" data-id="${x ? x.id : cid}">${x ? 'Guardar cambios' : 'Confirmar cobro'}</button><button class="btn sec" data-a="cerrar">Cancelar</button>`);
 }
-const repAb = (v, cid) => { const c = CLI(cid), pr = prodAb(c, v); return `<div><span>👷 Para vos (${PP}% de la mano de obra)</span><b>${peso(pilAbM(c, v))}</b></div><div><span>🏢 Empresa (${100 - PP}% de la mano de obra${pr ? ' + productos ' + peso(pr) : ''})</span><b>${peso(empAb(c, v))}</b></div>`; };
+const repAb = (v, cid, p) => { const c = CLI(cid), pr = prodAb(c, v, p), mo = Math.max(v - pr, 0), pil = pilAbM(c, v, p), emp = v - pil, pc = n => v ? pctTxt(n / v * 100) + ' del total' : ''; return `<div><span>🛠️ Mano de obra</span><b>${peso(mo)}</b><small>${pc(mo)}</small></div><div><span>📦 Productos</span><b>${peso(pr)}</b><small>${pr ? 'del inventario' : 'sin productos'}</small></div><div><span>👷 Para vos</span><b>${peso(pil)}</b><small>${PP}% de la mano de obra · ${pc(pil)}</small></div><div><span>🏢 Empresa</span><b>${peso(emp)}</b><small>${100 - PP}% de la mano de obra${pr ? ' + productos' : ''} · ${pc(emp)}</small></div>`; };
+const abAct = cid => { const pv = $('#abPr').value; $('#abRep').innerHTML = repAb(+$('#abMo').value || 0, cid, pv === '' ? 0 : +pv); };
 // Abonos de un mes: los edificios con abono que ya existían ese mes
 function abonosMes(k) {
   if (k > mesHoy()) return { n: 0, t: 0 };
@@ -1542,8 +1549,9 @@ function formTrabajo(t) {
     `<div id="ttOtro" ${otro ? '' : 'hidden'}><label>Nombre o lugar<input id="ttN" maxlength="120" value="${esc(t.nombre || '')}" placeholder="Ej: Club Náutico, Familia López"></label><label>Dirección<input id="ttD" maxlength="200" value="${esc(t.direccion || '')}" placeholder="Ej: Av. Colón 3500"></label></div>` +
     `<div class="dos"><label>Empieza<input id="ttF" type="date" value="${t.fecha}"></label><label>Hora (opcional)<input id="ttH" type="time" value="${t.hora ? t.hora.slice(0, 5) : ''}"></label></div>` +
     `<label>¿Cuántos días dura, aprox.?<input id="ttDi" type="number" inputmode="numeric" min="1" max="60" value="${t.dias || 1}"></label>` +
+    (t.estado === 'pagado' ? `<p class="note">⚠ Este trabajo ya figura como pagado. Si cambiás los montos, acordate de ajustar la diferencia con quienes cobraron.</p>` : t.estado === 'terminado' ? `<p class="note">Este trabajo ya está terminado: podés corregir montos y datos sin que cambie su estado.</p>` : '') +
     `<label>Facturación total del trabajo ($)<input id="ttP" type="number" inputmode="decimal" min="0" value="${t.presupuesto || ''}" placeholder="Lo que se le cobra al cliente" oninput="calcRep()"></label>` +
-    `<h3>Reparto de la plata</h3><div class="repEmp"><span>🏢 Empresa · ${Math.round(EMP_TR * 100)}% fijo</span><b id="rpEmp">$0</b></div>` +
+    `<h3>Reparto de la plata</h3><div class="repEmp"><span>🏢 Empresa · <input id="ttE" type="number" inputmode="decimal" min="0" max="100" step="any" value="${t.empresa != null && +t.presupuesto > 0 ? +(t.empresa / t.presupuesto * 100).toFixed(4) : EMP_TR * 100}" oninput="calcRep()" aria-label="Porcentaje de la empresa" style="width:68px;display:inline-block;margin:0 2px;height:34px;padding:0 8px;text-align:center"> %</span><b id="rpEmp">$0</b></div>` +
     `<div class="dos"><label>Toma el trabajo<select id="ttR" onchange="calcRep()">${S.p.filter(p => p.activo !== false).map(p => `<option value="${p.id}" ${p.id === (t.responsable_id || S.me.id) ? 'selected' : ''}>${esc(p.nombre)}</option>`).join('')}</select></label><label>Le pagamos ($)<input id="ttRP" type="number" inputmode="decimal" min="0" value="${t.resp_pago ?? ''}" placeholder="0" oninput="calcRep()"></label></div>` +
     `<h3>Empleados que lo hacen</h3><div id="ttEq">${(equipoTr(t).length ? equipoTr(t) : [{ id: '', pago: '' }]).map(filaEq).join('')}</div><button class="btn sm sec" data-a="eqAdd" style="margin:0 0 10px">+ Agregar empleado</button>` +
     `<div class="repBox" id="ttRep"></div>` +
@@ -1565,7 +1573,7 @@ function verTrabajo(id) {
     `${g && t.estado === 'terminado' ? `<button class="btn pagar" data-a="pagarTrab" data-id="${t.id}">💸 Pagar ${peso(pagosTr(t))} a los que trabajaron</button>` : ''}` +
     `${g && t.estado !== 'cancelado' ? `<button class="btn sec" data-a="cobradoTrab" data-id="${t.id}">${t.cobrado ? 'Marcar como NO cobrado al cliente' : '💵 Ya se lo cobramos al cliente'}</button>` : ''}` +
     `${mapa ? `<a class="btn sec" target="_blank" rel="noopener" href="${mapa}">Cómo llegar</a>` : ''}` +
-    `${g && t.estado === 'programado' ? `<button class="btn sec" data-a="editarTrab" data-id="${t.id}">Editar</button><button class="btn sec" data-a="cancelarTrab" data-id="${t.id}">Cancelar trabajo</button>` : ''}${g ? `<button class="btn sec" data-a="borrarTrab" data-id="${t.id}">Eliminar</button>` : ''}`);
+    `${g && t.estado !== 'cancelado' ? `<button class="btn sec" data-a="editarTrab" data-id="${t.id}">✎ Editar montos y datos</button>` : ''}${g && t.estado === 'programado' ? `<button class="btn sec" data-a="cancelarTrab" data-id="${t.id}">Cancelar trabajo</button>` : ''}${g ? `<button class="btn sec" data-a="borrarTrab" data-id="${t.id}">Eliminar</button>` : ''}`);
 }
 async function trUpd(id, f) {
   const t = S.tr.find(x => x.id === id);
@@ -1641,13 +1649,13 @@ function deudaPil(pid) {
   const todas = S.vt.filter(v => v.vendedor_id === pid && !v.pago_id && !v.anulada), fv = todas.filter(esFarV);
   const rs = S.r.filter(r => r.piletero_id === pid && !r.pago_id && !r.abono), vs = todas.filter(v => !esFarV(v));
   const m = sumar(rs).emp, pr = vs.reduce((a, v) => a + (+v.total || 0) * (1 - (+v.porc || 0) / 100), 0), comi = vs.reduce((a, v) => a + (+v.total || 0) * (+v.porc || 0) / 100, 0);
-  const as = S.ac.filter(a => a.piletero_id === pid && !a.pago_id), ab = Math.round(as.reduce((a, x) => a + empAb(CLI(x.cliente_id), +x.monto || 0), 0));
+  const as = S.ac.filter(a => a.piletero_id === pid && !a.pago_id), ab = Math.round(as.reduce((a, x) => a + empAb(CLI(x.cliente_id), +x.monto || 0, x.prod), 0));
   return { rs, vs, as, m, pr, comi, ab, fv, ftot: fv.reduce((a, v) => a + (+v.total || 0), 0), total: m + pr + ab };
 }
 function gananciasHTML() {
   const mine = S.r.filter(r => r.piletero_id === S.me.id), mis = delMes(mine), s = sumar(mis.filter(r => !r.abono)), pend = sumar(mine.filter(r => !r.pago_id && !r.abono)), g = {};
   const mv = S.vt.filter(v => v.vendedor_id === S.me.id && (v.fecha || '').startsWith(S.mes)), prod = mv.reduce((a, v) => a + (+v.total || 0), 0), comi = mv.reduce((a, v) => a + (+v.total || 0) * (+v.porc || 0) / 100, 0);
-  const mtr = trMes(S.mes, S.me.id), trPago = mtr.reduce((a, t) => a + pagoEn(t, S.me.id), 0), mab = S.ac.filter(a => a.piletero_id === S.me.id && a.mes === S.mes), abPago = Math.round(mab.reduce((a, x) => a + pilAbM(CLI(x.cliente_id), +x.monto || 0), 0)), misEd = S.c.filter(c => esAbono(c) && c.piletero_id === S.me.id);
+  const mtr = trMes(S.mes, S.me.id), trPago = mtr.reduce((a, t) => a + pagoEn(t, S.me.id), 0), mab = S.ac.filter(a => a.piletero_id === S.me.id && a.mes === S.mes), abPago = Math.round(mab.reduce((a, x) => a + pilAbM(CLI(x.cliente_id), +x.monto || 0, x.prod), 0)), misEd = S.c.filter(c => esAbono(c) && c.piletero_id === S.me.id);
   mis.forEach(r => { const k = ymd(lunes(r.fecha)); (g[k] = g[k] || []).push(r); });
   const sem = Object.keys(g).sort().reverse().map(k => {
     const a = new Date(k + 'T12:00'), b = new Date(a), w = sumar(g[k]), pw = sumar(g[k].filter(r => !r.pago_id && !r.abono)).emp;
@@ -2294,12 +2302,13 @@ async function act(e) {
         nombre: cid ? null : $('#ttN').value.trim() || null, direccion: cid ? null : $('#ttD').value.trim() || null, fecha: $('#ttF').value, hora: $('#ttH').value || null,
         dias: Math.round(+$('#ttDi').value || 1), presupuesto: Math.max(+$('#ttP').value || 0, 0), notas: $('#ttK').value.trim() || null };
       const eq = leerEq();
-      Object.assign(f, { empresa: Math.round(f.presupuesto * EMP_TR), reparto: 'monto', responsable_id: $('#ttR').value || S.me.id, resp_pago: Math.max(+$('#ttRP').value || 0, 0), equipo: eq, piletero_id: eq[0]?.id || null, pago: eq.reduce((a, e) => a + e.pago, 0) });
+      Object.assign(f, { empresa: Math.round(f.presupuesto * empPctForm() / 100), reparto: 'monto', responsable_id: $('#ttR').value || S.me.id, resp_pago: Math.max(+$('#ttRP').value || 0, 0), equipo: eq, piletero_id: eq[0]?.id || null, pago: eq.reduce((a, e) => a + e.pago, 0) });
       if (!f.fecha) return toast('Poné la fecha en que empieza');
       if (f.empresa + f.resp_pago + f.pago > f.presupuesto) return toast('Los pagos se pasan de la facturación. Revisá los números.');
       if (!eq.length) return toast('Elegí al menos un empleado que haga el trabajo');
       if (!cid && !f.nombre && !f.direccion) return toast('Elegí el cliente o escribí dónde es');
       if (f.dias < 1 || f.dias > 60) return toast('La duración tiene que ser de 1 a 60 días');
+      if (d.id && (S.tr.find(x => x.id === d.id) || {}).estado === 'pagado' && !confirm('Este trabajo ya figura como pagado. ¿Guardar los cambios igual?')) return;
       t.disabled = true;
       try {
         if (!cid && f.direccion) { const g = await geo(f.direccion); if (g) { f.lat = g[0]; f.lng = g[1]; } }
@@ -2608,12 +2617,24 @@ async function act(e) {
     case 'okCobrarAb': {
       const c = S.c.find(x => x.id === d.id), mes = $('#abM').value, monto = Math.max(+$('#abMo').value || 0, 0);
       if (!monto) return toast('Poné cuánto te pagaron');
+      const prod = Math.max(+$('#abPr').value || 0, 0); if (prod > monto) return toast('Los productos no pueden ser más que lo cobrado');
       if (cobroAb(c.id, mes)) return toast('Ese mes ya está cobrado');
-      const row = { cliente_id: c.id, mes, monto, piletero_id: c.piletero_id || S.me.id, fecha: ymd(new Date()) };
+      const row = { cliente_id: c.id, mes, monto, prod, piletero_id: c.piletero_id || S.me.id, fecha: ymd(new Date()) };
       t.disabled = true;
       try { if (sb) { const x = await sb.from('abono_cobros').insert(row).select().single(); if (x.error) throw new Error(x.error.message); S.ac.push(x.data); } else S.ac.push({ id: crypto.randomUUID(), ...row }); }
       catch (e) { t.disabled = false; return toast(e.message); }
-      son('ok'); closeSheet(); renderAll(); return toast(`Abono de ${mesTxt(mes)} cobrado ✓ · ${peso(empAb(c, monto))} van a tu "Pagar todo"`);
+      son('ok'); closeSheet(); renderAll(); return toast(`Abono de ${mesTxt(mes)} cobrado ✓ · ${peso(empAb(c, monto, prod))} van a tu "Pagar todo"`);
+    }
+    case 'editarAb': { const x = S.ac.find(a => a.id === d.id); if (!x) return; return hojaCobrarAb(x.cliente_id, x.mes, x); }
+    case 'okEditarAb': {
+      const x = S.ac.find(a => a.id === d.id); if (!x) return;
+      if (x.pago_id) return toast('Ese cobro ya se rindió: no se puede cambiar');
+      const monto = Math.max(+$('#abMo').value || 0, 0), prod = Math.max(+$('#abPr').value || 0, 0);
+      if (!monto) return toast('Poné cuánto te pagaron'); if (prod > monto) return toast('Los productos no pueden ser más que lo cobrado');
+      t.disabled = true;
+      try { if (sb) { const r = await sb.from('abono_cobros').update({ monto, prod }).eq('id', x.id).select().single(); if (r.error) throw new Error(r.error.message); Object.assign(x, r.data); } else Object.assign(x, { monto, prod }); }
+      catch (e) { t.disabled = false; return toast(e.message); }
+      son('ok'); closeSheet(); renderAll(); return toast('Cobro actualizado ✓');
     }
     case 'anularAb': {
       if (!confirm('¿Deshacer el cobro de este abono?')) return;
