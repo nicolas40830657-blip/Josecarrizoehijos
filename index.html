@@ -1324,13 +1324,27 @@ function secretarioHTML() {
 }
 function verSc(id) {
   const m = S.scm.find(x => x.id === id); if (!m) return;
-  const [ic, tn] = SCT[m.tipo] || SCT.reporte, c = m.cliente_id ? S.c.find(x => x.id === m.cliente_id) : null, tel = c ? c.telefono : null;
+  const [ic, tn] = SCT[m.tipo] || SCT.reporte, c = m.cliente_id ? S.c.find(x => x.id === m.cliente_id) : null, tel = scTel(m), para = m.para_nombre || c?.nombre;
   sheet(`<h2>${ic} ${esc(m.titulo)}</h2><p class="sub">${tn}${m.agente ? ' · ' + esc(m.agente) : ''} · ${new Date(m.creado).toLocaleString('es-AR', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}${m.prueba ? ' · 🧪 prueba' : ''}</p>` +
-    (m.tipo === 'borrador' ? `<p class="sub">${c ? `Para <b>${esc(c.nombre)}</b>${m.canal ? ' por ' + (m.canal === 'mail' ? 'mail' : 'WhatsApp') : ''}` : 'Borrador sin cliente asignado'}. Podés corregirlo antes de aprobarlo.</p><textarea id="scTx" rows="9">${esc(m.texto)}</textarea>` : `<div class="sctexto">${mdTxt(m.texto)}</div>`) +
+    (m.tipo === 'borrador' ? `<p class="sub">${para ? `Para <b>${esc(para)}</b>${m.canal ? ' por ' + (m.canal === 'mail' ? 'mail' : 'WhatsApp') : ''}${tel ? ' · ' + esc(tel) : ''}` : 'Borrador sin destinatario'}. Podés corregirlo antes de aprobarlo.</p><textarea id="scTx" rows="9">${esc(m.texto)}</textarea>` +
+      (m.archivo ? `<div class="row"><div class="grow"><b>📎 ${esc(m.archivo_nombre || 'Adjunto')}</b><small>El mensaje lleva el link para descargarlo</small></div><button class="btn sm sec" data-a="scArchivo" data-id="${m.id}" data-q="ver">Ver</button>${navigator.canShare ? `<button class="btn sm sec" data-a="scArchivo" data-id="${m.id}" data-q="compartir">Compartir</button>` : ''}</div>` : (m.estado !== 'aprobado' ? `<label class="btn sec" style="display:flex;align-items:center;justify-content:center">📎 Adjuntar PDF o foto<input type="file" accept="application/pdf,image/*" hidden onchange="scAdjuntar('${m.id}', this)"></label>` : ''))
+      : `<div class="sctexto">${mdTxt(m.texto)}</div>`) +
     (m.tipo === 'borrador' && m.estado !== 'aprobado' ? `${tel ? `<button class="btn wa" data-a="scAprobar" data-id="${m.id}" data-q="wa">✅ Aprobar y abrir WhatsApp</button>` : ''}<button class="btn ${tel ? 'sec' : ''}" data-a="scAprobar" data-id="${m.id}" data-q="copiar">✅ Aprobar y copiar el texto</button>` : '') +
     (m.estado === 'aprobado' ? '<p class="note">✓ Aprobado.</p>' : '') +
     (m.estado !== 'descartado' ? `<button class="btn sec" data-a="scDescartar" data-id="${m.id}">${m.tipo === 'borrador' ? 'Descartar borrador' : 'Archivar'}</button>` : '<p class="note">Archivado.</p>') + `<button class="btn sec" data-a="sec" data-id="secr">Volver</button>`);
   if (m.estado === 'nuevo') scEstado(m, 'leido');
+}
+const scTel = m => { const c = m.cliente_id ? S.c.find(x => x.id === m.cliente_id) : null, a = m.administracion_id ? (S.adm || []).find(x => x.id === m.administracion_id) : null; return m.telefono || a?.telefono || c?.contacto_tel || c?.telefono || null; };
+async function scAdjuntar(id, inp) {
+  const m = S.scm.find(x => x.id === id), f = inp.files && inp.files[0]; if (!m || !f || !sb) return;
+  if (f.size > 10 * 1024 * 1024) return toast('El archivo pasa de 10 MB');
+  const nom = f.name.replace(/[^\w.\- ]/g, '_').slice(0, 80), ruta = `secretario/${crypto.randomUUID()}/${nom}`;
+  toast('Subiendo…');
+  const up = await sb.storage.from('documentos').upload(ruta, f, { contentType: f.type || 'application/pdf' }); if (up.error) return toast(up.error.message);
+  const sg = await sb.storage.from('documentos').createSignedUrl(ruta, 90 * 86400); if (sg.error) return toast(sg.error.message);
+  const tx = (($('#scTx')?.value || m.texto).trim() + `\n\n${nom}: ${sg.data.signedUrl}`);
+  const r = await sb.from('secretario_mensajes').update({ archivo: ruta, archivo_nombre: nom, texto: tx }).eq('id', m.id); if (r.error) return toast(r.error.message);
+  Object.assign(m, { archivo: ruta, archivo_nombre: nom, texto: tx }); son('ok'); toast('Adjuntado ✓'); verSc(m.id);
 }
 async function scEstado(m, e, texto) {
   const f = { estado: e, actualizado: new Date().toISOString(), ...(texto != null ? { texto } : {}) };
@@ -2503,11 +2517,21 @@ async function act(e) {
     case 'scPrueba': S.scPrueba = !S.scPrueba; S.scf = 'todos'; return abrirSec('secr');
     case 'scAprobar': {
       const m = S.scm.find(x => x.id === d.id); if (!m) return;
-      const tx = ($('#scTx')?.value || m.texto).trim(), c = m.cliente_id ? S.c.find(x => x.id === m.cliente_id) : null;
+      const tx = ($('#scTx')?.value || m.texto).trim(), tel = scTel(m);
       await scEstado(m, 'aprobado', tx);
-      if (d.q === 'wa' && c?.telefono) window.open(`https://wa.me/${waNum(c.telefono)}?text=${encodeURIComponent(tx)}`, '_blank');
+      if (d.q === 'wa' && tel) window.open(`https://wa.me/${waNum(tel)}?text=${encodeURIComponent(tx)}`, '_blank');
       else { try { await navigator.clipboard.writeText(tx); toast('Aprobado y copiado ✓'); } catch (e) { toast('Aprobado ✓'); } }
       son('ok'); renderPerfil(); return verSc(m.id);
+    }
+    case 'scArchivo': {
+      const m = S.scm.find(x => x.id === d.id); if (!m?.archivo || !sb) return;
+      try {
+        if (d.q === 'ver') { const r = await sb.storage.from('documentos').createSignedUrl(m.archivo, 3600); if (r.error) throw new Error(r.error.message); return window.open(r.data.signedUrl, '_blank'); }
+        const r = await sb.storage.from('documentos').download(m.archivo); if (r.error) throw new Error(r.error.message);
+        const f = new File([r.data], m.archivo_nombre || 'documento.pdf', { type: r.data.type || 'application/pdf' });
+        await navigator.share({ files: [f], text: ($('#scTx')?.value || m.texto).replace(/\n\n[^\n]*https?:\/\/\S+$/, '').trim() });
+      } catch (e) { if (e.name !== 'AbortError') toast(e.message); }
+      return;
     }
     case 'scDescartar': { const m = S.scm.find(x => x.id === d.id); if (!m) return; await scEstado(m, 'descartado'); renderPerfil(); return abrirSec('secr'); }
     case 'scActivar': {

@@ -428,7 +428,7 @@ async function escribir3(nombre: string, a: any, prueba: boolean, actor: string 
 
 
 // ───────────── Facturación (escritura) ─────────────
-const ESCRIBE4 = new Set(["registrar_factura", "datos_facturacion"]);
+const ESCRIBE4 = new Set(["registrar_factura", "datos_facturacion", "borrador_whatsapp"]);
 async function escribir4(nombre: string, a: any, prueba: boolean, actor: string | null) {
   const conf = a?.confirmar === true;
   const guardar = async (titulo: string, detalle: unknown, hacer: () => Promise<any>) => {
@@ -458,17 +458,45 @@ async function escribir4(nombre: string, a: any, prueba: boolean, actor: string 
     });
   }
 
+  if (nombre === "borrador_whatsapp") return borradorWhatsapp(a, prueba);
   if (nombre === "datos_facturacion") {
     if (!okMail(a?.email)) throw new Error("El email no es válido");
     if (a?.cuit && !/^\d{11}$/.test(String(a.cuit).replace(/\D/g, ""))) throw new Error("El CUIT tiene que tener 11 números");
     const cuit = a?.cuit ? String(a.cuit).replace(/\D/g, "") : undefined;
-    if (a?.administracion_id) { const x = await uno("administraciones", a.administracion_id, "id,nombre,email,cuit"); const f: any = {}; if (a.email !== undefined) f.email = a.email || null; if (cuit) f.cuit = cuit;
-      return guardar(`Datos de facturación de ${x.nombre}`, { antes: { email: x.email, cuit: x.cuit }, ahora: f }, async () => { const r = await sb.from("administraciones").update(f).eq("id", x.id); if (r.error) throw new Error(r.error.message); }); }
-    if (a?.cliente_id) { const x = await uno("clientes", a.cliente_id, "id,nombre,email_factura,cuit"); const f: any = {}; if (a.email !== undefined) f.email_factura = a.email || null; if (cuit) f.cuit = cuit;
-      return guardar(`Datos de facturación de ${x.nombre}`, { antes: { email: x.email_factura, cuit: x.cuit }, ahora: f }, async () => { const r = await sb.from("clientes").update(f).eq("id", x.id); if (r.error) throw new Error(r.error.message); }); }
+    if (a?.administracion_id) { const x = await uno("administraciones", a.administracion_id, "id,nombre,email,cuit,telefono,contacto"); const f: any = {}; if (a.email !== undefined) f.email = a.email || null; if (cuit) f.cuit = cuit; if (a.whatsapp) f.telefono = String(a.whatsapp).replace(/\D/g, ""); if (a.contacto) f.contacto = String(a.contacto).slice(0, 100);
+      return guardar(`Datos de facturación de ${x.nombre}`, { antes: { email: x.email, cuit: x.cuit, whatsapp: x.telefono, contacto: x.contacto }, ahora: f }, async () => { const r = await sb.from("administraciones").update(f).eq("id", x.id); if (r.error) throw new Error(r.error.message); }); }
+    if (a?.cliente_id) { const x = await uno("clientes", a.cliente_id, "id,nombre,email_factura,cuit,contacto_tel,contacto"); const f: any = {}; if (a.email !== undefined) f.email_factura = a.email || null; if (cuit) f.cuit = cuit; if (a.whatsapp) f.contacto_tel = String(a.whatsapp).replace(/\D/g, ""); if (a.contacto) f.contacto = String(a.contacto).slice(0, 100);
+      return guardar(`Datos de facturación de ${x.nombre}`, { antes: { email: x.email_factura, cuit: x.cuit, whatsapp: x.contacto_tel, contacto: x.contacto }, ahora: f }, async () => { const r = await sb.from("clientes").update(f).eq("id", x.id); if (r.error) throw new Error(r.error.message); }); }
     throw new Error("Falta administracion_id o cliente_id");
   }
   throw new Error("Herramienta desconocida: " + nombre);
+}
+
+
+// ───────────── Borradores de WhatsApp (no envía nada: Nico aprueba en la app) ─────────────
+async function borradorWhatsapp(a: any, prueba: boolean) {
+  if (!a?.texto) throw new Error("Falta el texto del mensaje");
+  let tel: string | null = a?.telefono ? String(a.telefono) : null, para: string | null = a?.para_nombre || null, cid: string | null = null, aid: string | null = null;
+  if (!prueba && a?.administracion_id) { const r = await sb.from("administraciones").select("id,nombre,contacto,telefono").eq("id", a.administracion_id).maybeSingle(); if (!r.data) throw new Error("No encontré esa administración"); aid = r.data.id; tel = tel || r.data.telefono; para = para || [r.data.contacto, r.data.nombre].filter(Boolean).join(" · "); }
+  if (!prueba && a?.cliente_id) { const r = await sb.from("clientes").select("id,nombre,contacto,contacto_tel,telefono").eq("id", a.cliente_id).maybeSingle(); if (!r.data) throw new Error("No encontré ese cliente"); cid = r.data.id; tel = tel || r.data.contacto_tel || r.data.telefono; para = para || [r.data.contacto, r.data.nombre].filter(Boolean).join(" · "); }
+  tel = tel ? tel.replace(/\D/g, "") : null;
+  let texto = String(a.texto).slice(0, 6000), archivo: string | null = null, nombreArch: string | null = null;
+  if (a?.archivo_base64) {
+    nombreArch = String(a?.archivo_nombre || "documento.pdf").replace(/[^\w.\- ]/g, "_").slice(0, 80);
+    const tipo = /\.png$/i.test(nombreArch) ? "image/png" : /\.jpe?g$/i.test(nombreArch) ? "image/jpeg" : "application/pdf";
+    let bytes: Uint8Array; try { bytes = Uint8Array.from(atob(String(a.archivo_base64).replace(/\s/g, "")), (c) => c.charCodeAt(0)); } catch { throw new Error("archivo_base64 no es base64 válido"); }
+    if (bytes.length > 10 * 1024 * 1024) throw new Error("El archivo pasa de 10 MB");
+    if (!prueba) {
+      archivo = `secretario/${crypto.randomUUID()}/${nombreArch}`;
+      const up = await sb.storage.from("documentos").upload(archivo, bytes, { contentType: tipo }); if (up.error) throw new Error(up.error.message);
+      const s = await sb.storage.from("documentos").createSignedUrl(archivo, 90 * 864e2); if (s.error) throw new Error(s.error.message);
+      texto += `\n\n${nombreArch}: ${s.data.signedUrl}`;
+    }
+  }
+  if (prueba) { await anotar("(prueba) Borrador de WhatsApp para " + (para || tel || "?"), texto, true); return { ok: true, simulado: true, aviso: "MODO PRUEBA: no se guardó nada real." }; }
+  const r = await sb.from("secretario_mensajes").insert({ titulo: String(a?.titulo || "WhatsApp para " + (para || tel || "sin destinatario")).slice(0, 200), texto, tipo: "borrador", canal: "whatsapp", agente: "Asistente por voz", cliente_id: cid, administracion_id: aid, telefono: tel, para_nombre: para, archivo, archivo_nombre: nombreArch, prueba: false }).select("id").single();
+  if (r.error) throw new Error(r.error.message);
+  return { ok: true, id: r.data.id, para, tiene_telefono: !!tel, adjunto: nombreArch, aviso: tel ? "Quedó en Tu Secretario: Nico lo aprueba y se abre WhatsApp con el mensaje listo." : "Quedó en Tu Secretario, pero no hay número cargado: pedile a Nico el WhatsApp del contacto (datos_facturacion con whatsapp)." };
 }
 
 // ───────────── Entrada (solo desde la función secretario) ─────────────
