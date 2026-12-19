@@ -32,6 +32,9 @@ async function servidor(nombre: string, a: any) {
   return { desde: desde.slice(0, 10), stock_actual: (pr.data || []).filter((x: any) => !a?.producto || x.nombre.toLowerCase().includes(String(a.producto).toLowerCase())).map((x: any) => ({ producto: x.nombre, stock: +x.stock, minimo: x.stock_min })), movimientos: (m.data || []).map((x: any) => ({ fecha: String(x.creado).slice(0, 16).replace("T", " "), producto: x.nombre, tipo: x.tipo, cantidad: +x.cantidad, quedo: +x.stock_resultante, quien: nom(x.usuario_id), nota: x.nota })) };
 }
 
+// Panel visual: la app lo dibuja como tarjeta (imagen para compartir).
+const PANEL = { name: "mostrar_panel", description: "Muestra un panel visual (tarjeta con números grandes y gráficos de barras) en el chat, que se puede compartir como imagen. Usalo cuando pidan ver un resumen, cómo vino la semana o el mes, comparar pileteros, etc. Primero conseguí los números con las otras herramientas; nunca inventes cifras.", input_schema: { type: "object", required: ["titulo"], properties: { titulo: { type: "string" }, subtitulo: { type: "string" }, kpis: { type: "array", description: "2 a 6 números destacados", items: { type: "object", required: ["t", "v"], properties: { t: { type: "string" }, v: { type: "number" }, dinero: { type: "boolean" }, alerta: { type: "boolean" } } } }, barras: { type: "array", description: "Gráficos de barras horizontales", items: { type: "object", required: ["titulo", "items"], properties: { titulo: { type: "string" }, dinero: { type: "boolean" }, items: { type: "array", items: { type: "object", required: ["t", "v"], properties: { t: { type: "string" }, v: { type: "number" } } } } } } }, listas: { type: "array", items: { type: "object", required: ["titulo", "items"], properties: { titulo: { type: "string" }, rojo: { type: "boolean" }, items: { type: "array", items: { type: "string" } } } } } } } };
+
 // Acciones que ejecuta la propia app al confirmar (necesitan ubicar la dirección en el mapa, etc.).
 const LOCALES = [
   { name: "crear_cliente", description: "Prepara un cliente nuevo. Coordinación puede asignarlo a cualquier piletero (piletero_id, buscalo con equipo); un piletero solo para sí mismo. Si dicen qué día arranca, primera_visita agenda la primera visita (y se repite según la frecuencia). La app ubica la dirección en el mapa al confirmar.", input_schema: { type: "object", required: ["nombre", "direccion"], properties: { nombre: { type: "string" }, direccion: { type: "string", description: "Calle y número (Mar del Plata, salvo que digan otra ciudad)" }, telefono: { type: "string" }, piletero_id: { type: "string", description: "Quién lo atiende (solo coordinación). Si no se dice, quien habla." }, frecuencia: { type: "string", enum: ["Semanal", "Quincenal"] }, valor_visita: { type: "number" }, tipo: { type: "string", enum: ["particular", "institucion"] }, primera_visita: { type: "string", description: "AAAA-MM-DD" }, hora: { type: "string", description: "HH:MM de la primera visita" }, notas: { type: "string" } } } },
@@ -106,6 +109,7 @@ Cómo trabajás:
 - Podés preparar varias cosas en un mensaje (por ejemplo tres visitas): cada una queda con su botón.
 - Reglas de plata: en un trabajo la empresa se queda el 20% salvo que digan otro porcentaje; responsable y empleados cobran un monto fijo; el resto es materiales. Si un producto salió de Farina, usá de_farina.
 - Respondé corto, en español rioplatense, sin tablas ni markdown pesado. Si te preguntan algo de los datos (ruta de hoy, qué falta cobrar), contestá con lo que devuelven las herramientas.
+- Si piden ver un resumen o "mostrame" algo con números (cómo vino la semana o el mes, comparar pileteros, facturación, stock), además de responder mostrá un panel con mostrar_panel.
 - Para administración: podés explicar números (facturación, cobros, quién debe rendir cuánto con cuentas_equipo, diferencias de stock con movimientos_stock, deuda con Farina, abonos y facturas). Si algo no cierra, mostrá de dónde sale cada número y qué revisar. No inventes cifras: usá las herramientas.${mem}`;
 }
 
@@ -126,7 +130,7 @@ async function herramientas(yo: Yo) {
     if (s.properties) delete s.properties.confirmar;
     return { name: t.name, description: t.description, input_schema: s };
   });
-  l.push(...LOCALES.map((t) => ({ ...t })));
+  l.push(...LOCALES.map((t) => ({ ...t })), { ...PANEL });
   if (yo.gestor) l.push(...SERVIDOR.map((t) => ({ ...t })));
   if (l.length) (l[l.length - 1] as any).cache_control = { type: "ephemeral" };
   return l;
@@ -160,7 +164,7 @@ Deno.serve(async (req) => {
     const msgs: any[] = [...historial, { role: "user", content: `[${fechaHoy()}] ${texto}` }];
     // la API pide alternar roles
     for (let i = msgs.length - 1; i > 0; i--) if (msgs[i].role === msgs[i - 1].role) { msgs[i - 1].content += "\n" + msgs[i].content; msgs.splice(i, 1); }
-    const [tools, mem] = await Promise.all([herramientas(yo), memoria(yo)]), pendientes: any[] = [];
+    const [tools, mem] = await Promise.all([herramientas(yo), memoria(yo)]), pendientes: any[] = [], paneles: any[] = [];
     let uso = { entrada: 0, salida: 0 };
     for (let vuelta = 0; vuelta < 8; vuelta++) {
       const r = await claude({ model: MODELO, max_tokens: 3000, thinking: { type: "disabled" }, system: [{ type: "text", text: sistema(yo, mem), cache_control: { type: "ephemeral" } }], tools, messages: msgs });
@@ -169,12 +173,17 @@ Deno.serve(async (req) => {
       const usos = (r.content || []).filter((b: any) => b.type === "tool_use");
       if (r.stop_reason !== "tool_use" || !usos.length) {
         const txt = (r.content || []).filter((b: any) => b.type === "text").map((b: any) => b.text).join("\n").trim();
-        return json({ texto: txt || (pendientes.length ? "Revisá y confirmá:" : "Listo."), pendientes, uso });
+        return json({ texto: txt || (pendientes.length ? "Revisá y confirmá:" : paneles.length ? "Acá va:" : "Listo."), pendientes, paneles, uso });
       }
       const resultados: any[] = [];
       for (const b of usos) {
         let out: any;
         try {
+          if (b.name === "mostrar_panel") {
+            paneles.push(b.input || {});
+            resultados.push({ type: "tool_result", tool_use_id: b.id, content: JSON.stringify({ ok: true, nota: "Panel mostrado. Acompañalo con una o dos líneas, sin repetir todos los números." }) });
+            continue;
+          }
           if (SERVIDOR.some((t) => t.name === b.name)) {
             if (!yo.gestor) throw new Error("Eso lo puede ver solo coordinación.");
             resultados.push({ type: "tool_result", tool_use_id: b.id, content: JSON.stringify(await servidor(b.name, b.input || {})).slice(0, 30000) });

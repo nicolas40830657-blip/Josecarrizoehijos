@@ -286,6 +286,8 @@ body.asisOn #mic svg{display:none}body.asisOn #mic::after{content:'✕';font-siz
 .asTop{display:flex;align-items:center;gap:8px;padding:10px 12px 10px 16px;background:#fffffff2;-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border-bottom:1px solid var(--g200)}
 .asTop b{font-size:17px;font-weight:600;letter-spacing:-.3px}
 .asX{width:36px;height:36px;border-radius:50%;border:0;background:var(--g300);font-size:16px;color:var(--ink)}
+.tarjetaImg{display:block;width:100%;border-radius:18px;margin:8px 0 10px;box-shadow:0 10px 30px -18px #0b254566;background:#F2F6FC}
+.asPanel{align-self:flex-start;width:min(94%,420px)}.asPanel .btn{width:100%;margin:0}
 #asisL{flex:1;overflow-y:auto;padding:16px 14px 8px;display:flex;flex-direction:column;gap:8px;-webkit-overflow-scrolling:touch}
 .asM{max-width:84%;padding:10px 14px;border-radius:20px;font-size:15px;line-height:1.4;letter-spacing:-.2px;word-wrap:break-word}
 .asM.yo{align-self:flex-end;background:var(--navy);color:#fff;border-bottom-right-radius:6px}
@@ -1358,7 +1360,7 @@ function verSc(id) {
   sheet(`<h2>${ic} ${esc(m.titulo)}</h2><p class="sub">${tn}${m.agente ? ' · ' + esc(m.agente) : ''} · ${new Date(m.creado).toLocaleString('es-AR', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}${m.prueba ? ' · 🧪 prueba' : ''}</p>` +
     (m.tipo === 'borrador' ? `<p class="sub">${para ? `Para <b>${esc(para)}</b>${m.canal ? ' por ' + (m.canal === 'mail' ? 'mail' : 'WhatsApp') : ''}${tel ? ' · ' + esc(tel) : ''}` : 'Borrador sin destinatario'}. Podés corregirlo antes de aprobarlo.</p><textarea id="scTx" rows="9">${esc(m.texto)}</textarea>` +
       (m.archivo ? `<div class="row"><div class="grow"><b>📎 ${esc(m.archivo_nombre || 'Adjunto')}</b><small>El mensaje lleva el link para descargarlo</small></div><button class="btn sm sec" data-a="scArchivo" data-id="${m.id}" data-q="ver">Ver</button>${navigator.canShare ? `<button class="btn sm sec" data-a="scArchivo" data-id="${m.id}" data-q="compartir">Compartir</button>` : ''}</div>` : (m.estado !== 'aprobado' ? `<label class="btn sec" style="display:flex;align-items:center;justify-content:center">📎 Adjuntar PDF o foto<input type="file" accept="application/pdf,image/*" hidden onchange="scAdjuntar('${m.id}', this)"></label>` : ''))
-      : `<div class="sctexto">${mdTxt(m.texto)}</div>`) +
+      : (m.datos?.tarjeta ? `<img class="tarjetaImg" alt="${esc(m.titulo)}" src="${tarjetaURL(m.datos.tarjeta)}"><button class="btn sec" data-a="tarjComp" data-id="sc|${m.id}">📤 Compartir imagen</button>` : '') + `<div class="sctexto">${mdTxt(m.texto)}</div>`) +
     (m.tipo === 'borrador' && m.estado !== 'aprobado' ? `${tel ? `<button class="btn wa" data-a="scAprobar" data-id="${m.id}" data-q="wa">✅ Aprobar y abrir WhatsApp</button>` : ''}<button class="btn ${tel ? 'sec' : ''}" data-a="scAprobar" data-id="${m.id}" data-q="copiar">✅ Aprobar y copiar el texto</button>` : '') +
     (m.estado === 'aprobado' ? '<p class="note">✓ Aprobado.</p>' : '') +
     (m.estado !== 'descartado' ? `<button class="btn sec" data-a="scDescartar" data-id="${m.id}">${m.tipo === 'borrador' ? 'Descartar borrador' : 'Archivar'}</button>` : '<p class="note">Archivado.</p>') + `<button class="btn sec" data-a="sec" data-id="secr">Volver</button>`);
@@ -2187,6 +2189,71 @@ function panelRuta() {
 }
 
 // ── Asistente de voz: mantené apretado el micrófono y hablá
+// ── Tarjeta visual (parte semanal y paneles del asistente): se dibuja en un canvas con los datos reales.
+const fmtT = (v, d) => (d ? '$' : '') + Math.round(+v || 0).toLocaleString('es-AR');
+function tarjetaCanvas(sp) {
+  const W = 1080, P = 60, FF = 'Inter, -apple-system, "Segoe UI", Roboto, sans-serif', f = (w, s) => `${w} ${s}px ${FF}`;
+  const kp = (sp.kpis || []).slice(0, 6), cols = kp.length > 4 ? 3 : 2, barras = (sp.barras || []).filter(b => b.items && b.items.length), listas = (sp.listas || []).filter(l => l.items && l.items.length);
+  const lineas = (x, t, ancho) => { const out = []; let l = ''; for (const w of String(t).split(/\s+/)) { const p = l ? l + ' ' + w : w; if (x.measureText(p).width > ancho && l) { out.push(l); l = w; } else l = p; } if (l) out.push(l); return out; };
+  const rr = (x, a, b, w, h, r) => { x.beginPath(); x.moveTo(a + r, b); x.arcTo(a + w, b, a + w, b + h, r); x.arcTo(a + w, b + h, a, b + h, r); x.arcTo(a, b + h, a, b, r); x.arcTo(a, b, a + w, b, r); x.closePath(); };
+  const dibujar = (x, pintar) => {
+    let y = 0;
+    // encabezado
+    if (pintar) { const g = x.createLinearGradient(0, 0, W, 300); g.addColorStop(0, '#0B2545'); g.addColorStop(1, '#1F63E8'); x.fillStyle = g; rr(x, 0, -60, W, 360, 56); x.fill(); x.fillStyle = '#8CC8FF'; x.font = f(600, 26); x.fillText('JOSÉ CARRIZO E HIJOS', P, 74); x.fillStyle = '#fff'; x.font = f(700, 66); x.fillText(sp.titulo || 'Resumen', P, 160); x.fillStyle = '#cfe4ff'; x.font = f(500, 34); x.fillText(sp.subtitulo || '', P, 214); }
+    y = 300 + 36;
+    // números destacados
+    if (kp.length) {
+      const gap = 22, cw = (W - P * 2 - gap * (cols - 1)) / cols, ch = 168;
+      kp.forEach((k, i) => { const cx = P + (i % cols) * (cw + gap), cy = y + Math.floor(i / cols) * (ch + gap);
+        if (pintar) { x.fillStyle = '#fff'; rr(x, cx, cy, cw, ch, 28); x.fill(); x.fillStyle = '#6e6e73'; x.font = f(500, 26); x.fillText(k.t, cx + 28, cy + 50); x.fillStyle = k.alerta && +k.v > 0 ? '#D72113' : '#0B2545'; let s = 54; const txt = fmtT(k.v, k.dinero); x.font = f(700, s); while (x.measureText(txt).width > cw - 56 && s > 30) { s -= 2; x.font = f(700, s); } x.fillText(txt, cx + 28, cy + 122); } });
+      y += Math.ceil(kp.length / cols) * (ch + gap) + 20;
+    }
+    // barras
+    for (const b of barras) {
+      const it = b.items.slice(0, 8), mx = Math.max(...it.map(i => +i.v || 0), 1);
+      if (pintar) { x.fillStyle = '#1d1d1f'; x.font = f(700, 34); x.fillText(b.titulo, P, y + 40); }
+      y += 70;
+      for (const i of it) {
+        if (pintar) {
+          x.font = f(500, 28); x.fillStyle = '#1d1d1f'; let lab = String(i.t); while (x.measureText(lab).width > 300 && lab.length > 4) lab = lab.slice(0, -2) + '…'; x.fillText(lab, P, y + 36);
+          const bx = P + 320, bw = W - P - bx - 190, w = Math.max(10, bw * ((+i.v || 0) / mx));
+          x.fillStyle = '#e3eaf5'; rr(x, bx, y + 12, bw, 32, 16); x.fill();
+          const g = x.createLinearGradient(bx, 0, bx + bw, 0); g.addColorStop(0, '#1F63E8'); g.addColorStop(1, '#8CC8FF'); x.fillStyle = g; rr(x, bx, y + 12, w, 32, 16); x.fill();
+          x.fillStyle = '#0B2545'; x.font = f(700, 28); const v = fmtT(i.v, b.dinero); x.fillText(v, W - P - x.measureText(v).width, y + 38);
+        }
+        y += 62;
+      }
+      y += 28;
+    }
+    // listas
+    for (const l of listas) {
+      if (pintar) { x.fillStyle = l.rojo ? '#D72113' : '#1d1d1f'; x.font = f(700, 34); x.fillText(l.titulo, P, y + 40); }
+      y += 66; x.font = f(500, 29);
+      for (const t of l.items.slice(0, 7)) {
+        const ls = lineas(x, t, W - P * 2 - 44);
+        if (pintar) { x.fillStyle = l.rojo ? '#D72113' : '#1F63E8'; x.beginPath(); x.arc(P + 10, y + 26, 8, 0, 7); x.fill(); x.fillStyle = '#1d1d1f'; x.font = f(500, 29); ls.forEach((s, j) => x.fillText(s, P + 40, y + 36 + j * 40)); }
+        y += ls.length * 40 + 16;
+      }
+      y += 24;
+    }
+    if (pintar) { x.fillStyle = '#9a9aa0'; x.font = f(500, 24); x.fillText('app.josecarrizoehijos.ar · ' + new Date().toLocaleDateString('es-AR'), P, y + 30); }
+    return y + 70;
+  };
+  const tmp = document.createElement('canvas').getContext('2d'), H = dibujar(tmp, false);
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const x = c.getContext('2d'); x.fillStyle = '#F2F6FC'; x.fillRect(0, 0, W, H); dibujar(x, true);
+  return c;
+}
+const TJ = new Map();
+function tarjetaURL(sp) { const k = JSON.stringify(sp); if (!TJ.has(k)) { try { TJ.set(k, tarjetaCanvas(sp).toDataURL('image/png')); } catch (e) { TJ.set(k, ''); } } return TJ.get(k); }
+async function tarjetaCompartir(sp) {
+  const c = tarjetaCanvas(sp), nom = (String(sp.titulo || 'resumen') + ' ' + (sp.subtitulo || '')).trim().replace(/[^\wáéíóúñ ]+/gi, '').replace(/\s+/g, '-').toLowerCase() + '.png';
+  const blob = await new Promise(r => c.toBlob(r, 'image/png'));
+  const file = new File([blob], nom, { type: 'image/png' });
+  try { if (navigator.canShare && navigator.canShare({ files: [file] })) return await navigator.share({ files: [file], title: sp.titulo }); } catch (e) { if (e.name === 'AbortError') return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nom; document.body.appendChild(a); a.click(); a.remove(); toast('Imagen descargada');
+}
+
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 const mic = $('#mic');
 // ── Asistente (burbuja flotante + chat con voz). Habla con la función "asistente" (Claude) y nada se guarda sin Confirmar.
@@ -2199,10 +2266,10 @@ function asisHTML() {
   const det = d => d && typeof d === 'object' ? Object.entries(d).filter(([k, v]) => v != null && v !== '' && !(Array.isArray(v) && !v.length)).map(([k, v]) => `<div><span>${esc(k.replace(/_/g, ' '))}</span><b>${esc(Array.isArray(v) ? v.join(' · ') : typeof v === 'object' ? JSON.stringify(v) : String(v))}</b></div>`).join('') : '';
   return (l.length ? '' : `<div class="asVacio"><b>¿Qué necesitás?</b><p>Escribime o mantené apretado 🎤 para hablar. Por ejemplo:</p>${['Pasé por York, agua clara, puse 2 de cloro', 'Agendá a Laura Gómez el jueves a las 10, todas las semanas', 'Anotale a Luis Nicoleti 2 kits básicos para el martes', '¿Qué visitas tengo hoy?'].map(x => `<button class="chip" data-a="asisEj" data-id="${esc(x)}">${esc(x)}</button>`).join('')}</div>`) +
     l.map((m, i) => m.role === 'user' ? `<div class="asM yo">${m.voz ? '<small>🎤 por voz</small>' : ''}${esc(m.content)}</div>`
-      : `<div class="asM el">${m.error ? '⚠️ ' : ''}${esc(m.content).replace(/\n/g, '<br>')}</div>` + (m.pend || []).map((p, j) => `<div class="asCard ${p.estado || ''}"><b>${esc(p.resumen || p.tool)}</b><div class="asDet">${det(p.detalle)}</div>${p.estado === 'ok' ? `<small class="ok">✓ Guardado</small>` : p.estado === 'no' ? '<small>Descartado</small>' : p.estado === 'err' ? `<small class="bad">${esc(p.error || 'No se pudo guardar')}</small><button class="btn sm" data-a="asisOk" data-id="${i}|${j}">Reintentar</button>` : `<div class="asBtns"><button class="btn sm" data-a="asisOk" data-id="${i}|${j}">✅ Confirmar</button><button class="btn sm sec" data-a="asisNo" data-id="${i}|${j}">Descartar</button></div>`}</div>`).join('')).join('') +
+      : `<div class="asM el">${m.error ? '⚠️ ' : ''}${esc(m.content).replace(/\n/g, '<br>')}</div>` + (m.paneles || []).map((pn, j) => `<div class="asPanel"><img class="tarjetaImg" alt="${esc(pn.titulo || 'Panel')}" src="${tarjetaURL(pn)}"><button class="btn sm sec" data-a="tarjComp" data-id="as|${i}|${j}">📤 Compartir imagen</button></div>`).join('') + (m.pend || []).map((p, j) => `<div class="asCard ${p.estado || ''}"><b>${esc(p.resumen || p.tool)}</b><div class="asDet">${det(p.detalle)}</div>${p.estado === 'ok' ? `<small class="ok">✓ Guardado</small>` : p.estado === 'no' ? '<small>Descartado</small>' : p.estado === 'err' ? `<small class="bad">${esc(p.error || 'No se pudo guardar')}</small><button class="btn sm" data-a="asisOk" data-id="${i}|${j}">Reintentar</button>` : `<div class="asBtns"><button class="btn sm" data-a="asisOk" data-id="${i}|${j}">✅ Confirmar</button><button class="btn sm sec" data-a="asisNo" data-id="${i}|${j}">Descartar</button></div>`}</div>`).join('')).join('') +
     (asisOcupado ? '<div class="asM el asPens"><i></i><i></i><i></i></div>' : '');
 }
-function asisPintar() { const b = $('#asisL'); if (!b) return; b.innerHTML = asisHTML(); b.scrollTop = b.scrollHeight; }
+function asisPintar() { const b = $('#asisL'); if (!b) return; b.innerHTML = asisHTML(); b.scrollTop = b.scrollHeight; b.querySelectorAll('img').forEach(im => { im.onload = () => { b.scrollTop = b.scrollHeight; }; }); }
 function abrirAsistente() {
   let p = $('#asis');
   if (!p) {
@@ -2243,13 +2310,13 @@ async function asisEnviar(txt, voz) {
   l.push({ role: 'user', content: txt, voz: !!voz }); asisOcupado = true; asisPintar(); asisGuardar();
   try {
     let data;
-    if (!sb) { await new Promise(r => setTimeout(r, 700)); data = { texto: 'Modo demo: así te respondería el asistente. Te dejo una vista previa para confirmar.', pendientes: [{ tool: 'registrar_visita', args: {}, resumen: 'Visita de mantenimiento en ' + (S.c[0]?.nombre || 'un cliente') + ' hoy', detalle: { nota: txt } }] }; }
+    if (!sb) { await new Promise(r => setTimeout(r, 700)); data = { texto: 'Modo demo: así te respondería el asistente. Te dejo una vista previa para confirmar.', paneles: /mostr|resumen|mes|semana/i.test(txt) ? [{ titulo: 'Cómo viene el mes', subtitulo: 'Diciembre 2026 (demo)', kpis: [{ t: 'Visitas', v: 107 }, { t: 'Facturado', v: 5970405, dinero: true }, { t: 'Sin cobrar', v: 999825, dinero: true, alerta: true }, { t: 'Para rendir', v: 698448, dinero: true }], barras: [{ titulo: 'Visitas por piletero', items: [{ t: 'Luks', v: 38 }, { t: 'Sofía', v: 33 }, { t: 'José', v: 30 }, { t: 'Nico', v: 6 }] }], listas: [{ titulo: 'Stock por reponer', rojo: true, items: ['Alguicida: 0 (mín. 5)', 'Clarificador: 0 (mín. 5)'] }] }] : [], pendientes: [{ tool: 'registrar_visita', args: {}, resumen: 'Visita de mantenimiento en ' + (S.c[0]?.nombre || 'un cliente') + ' hoy', detalle: { nota: txt } }] }; }
     else {
       const r = await sb.functions.invoke('asistente', { body: { texto: txt, historial: hist } });
       if (r.error) { let m = r.error.message; try { const j = await r.error.context.json(); m = j.error || m; } catch (e) {} throw new Error(m); }
       data = r.data; if (data.error) throw new Error(data.error);
     }
-    l.push({ role: 'assistant', content: data.texto || 'Listo.', pend: data.pendientes || [] }); son('ok');
+    l.push({ role: 'assistant', content: data.texto || 'Listo.', pend: data.pendientes || [], paneles: data.paneles || [] }); son('ok');
   } catch (e) { l.push({ role: 'assistant', content: e.message || 'No pude contactar al asistente', error: true }); }
   asisOcupado = false; asisGuardar(); asisPintar();
 }
@@ -2528,6 +2595,11 @@ async function act(e) {
     }
     case 'modo': S.modo = d.id; return trazar();
     case 'cerrarRuta': R = null; rlayer.clearLayers(); return panelRuta();
+    case 'tarjComp': {
+      const q = d.id.split('|'); let sp = null;
+      if (q[0] === 'sc') sp = S.scm.find(x => x.id === q[1])?.datos?.tarjeta; else sp = asisCargar()[+q[1]]?.paneles?.[+q[2]];
+      if (sp) await tarjetaCompartir(sp); return;
+    }
     case 'asisEnv': return asisEnviar();
     case 'asisEj': return asisEnviar(d.id);
     case 'asisCerrar': return asisCerrar();

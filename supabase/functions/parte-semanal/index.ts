@@ -53,7 +53,32 @@ Deno.serve(async (req) => {
   const texto = (j.content || []).filter((b: any) => b.type === "text").map((b: any) => b.text).join("\n").trim().slice(0, 7900);
   if (!texto) return new Response(JSON.stringify({ error: "Claude no devolvió texto", stop: j.stop_reason, bloques: (j.content || []).map((b: any) => b.type), uso: j.usage }), { status: 502, headers: { "content-type": "application/json" } });
   const f = new Date(lunesPasado + "T12:00:00Z");
-  const ins = await sb.from("secretario_mensajes").insert({ titulo: `Parte semanal · semana del ${String(f.getUTCDate()).padStart(2, "0")}/${String(f.getUTCMonth() + 1).padStart(2, "0")}`, texto, tipo: "reporte", agente: "Parte semanal", prueba }).select("id").single();
+  // Tarjeta visual (la dibuja la app con estos números)
+  const dm = (k: string) => { const d = new Date(k + "T12:00:00Z"); return String(d.getUTCDate()).padStart(2, "0") + "/" + String(d.getUTCMonth() + 1).padStart(2, "0"); };
+  const fs: any = semana?.facturacion || {}, fm: any = delMes?.facturacion || {}, cp: any = semana?.cobros_pendientes || {};
+  const rendir = (Array.isArray(cuentas) ? cuentas : []).map((c: any) => ({ t: c.persona, v: Math.round((+c.visitas_a_rendir || 0) + (+c.ventas_a_rendir || 0) + (+c.abonos_a_rendir || 0)) })).filter((x: any) => x.v > 0).sort((a: any, b: any) => b.v - a.v);
+  const atender = (texto.split(/\*\*Para atender[^*]*\*\*/i)[1] || "").split("\n").map((l) => l.replace(/^[-•*\d.\s]+/, "").replace(/\*\*/g, "").trim()).filter(Boolean).slice(0, 5);
+  const datos_tarjeta = {
+    titulo: "Parte semanal", subtitulo: `Semana del ${dm(lunesPasado)} al ${dm(domingo)}`,
+    kpis: [
+      { t: "Visitas", v: semana?.visitas_realizadas?.total || 0 },
+      { t: "Facturado semana", v: fs.total || 0, dinero: true },
+      { t: "Para la empresa", v: fs.para_la_empresa_aprox || 0, dinero: true },
+      { t: "Mes en curso", v: fm.total || 0, dinero: true },
+      { t: "Sin cobrar", v: (cp.ventas_sin_cobrar || 0) + (cp.trabajos_sin_cobrar || 0), dinero: true, alerta: true },
+      { t: "Para rendir", v: rendir.reduce((t: number, x: any) => t + x.v, 0), dinero: true },
+    ],
+    barras: [
+      { titulo: "Visitas por piletero", items: Object.entries(semana?.visitas_realizadas?.por_piletero || {}).map(([t, x]: any) => ({ t, v: x.visitas })).sort((a: any, b: any) => b.v - a.v) },
+      { titulo: "Facturación de la semana", dinero: true, items: [{ t: "Visitas", v: fs.visitas || 0 }, { t: "Productos", v: fs.productos_vendidos || 0 }, { t: "Trabajos", v: fs.trabajos || 0 }, { t: "Abonos", v: fs.abonos_de_edificios || 0 }].filter((x) => x.v > 0) },
+      ...(rendir.length ? [{ titulo: "Para rendir a la empresa", dinero: true, items: rendir }] : []),
+    ],
+    listas: [
+      ...((alertas?.stock_por_reponer || []).length ? [{ titulo: "Stock por reponer", rojo: true, items: alertas.stock_por_reponer.map((x: any) => `${x.producto}: ${x.stock} (mín. ${x.minimo})`) }] : []),
+      ...(atender.length ? [{ titulo: "Para atender esta semana", items: atender }] : []),
+    ],
+  };
+  const ins = await sb.from("secretario_mensajes").insert({ titulo: `Parte semanal · semana del ${String(f.getUTCDate()).padStart(2, "0")}/${String(f.getUTCMonth() + 1).padStart(2, "0")}`, texto, tipo: "reporte", agente: "Parte semanal", prueba, datos: { tarjeta: datos_tarjeta } }).select("id").single();
   if (ins.error) return new Response(ins.error.message, { status: 500 });
   return new Response(JSON.stringify({ ok: true, id: ins.data.id, uso: j.usage }), { headers: { "content-type": "application/json" } });
 });
