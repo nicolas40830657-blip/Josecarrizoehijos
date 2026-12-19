@@ -18,7 +18,7 @@ const PILETERO = new Set(["clientes", "ruta_del_dia", "visitas_realizadas", "pro
 const NUNCA = new Set(["dejar_mensaje", "mensajes_recientes"]);
 // Acciones que ejecuta la propia app al confirmar (necesitan ubicar la dirección en el mapa, etc.).
 const LOCALES = [
-  { name: "crear_cliente", description: "Prepara un cliente nuevo (queda asignado a quien habla). La app ubica la dirección en el mapa al confirmar.", input_schema: { type: "object", required: ["nombre", "direccion"], properties: { nombre: { type: "string" }, direccion: { type: "string", description: "Calle y número, Mar del Plata" }, telefono: { type: "string" }, frecuencia: { type: "string", enum: ["Semanal", "Quincenal"] }, valor_visita: { type: "number" }, tipo: { type: "string", enum: ["particular", "institucion"] }, notas: { type: "string" } } } },
+  { name: "crear_cliente", description: "Prepara un cliente nuevo. Coordinación puede asignarlo a cualquier piletero (piletero_id, buscalo con equipo); un piletero solo para sí mismo. Si dicen qué día arranca, primera_visita agenda la primera visita (y se repite según la frecuencia). La app ubica la dirección en el mapa al confirmar.", input_schema: { type: "object", required: ["nombre", "direccion"], properties: { nombre: { type: "string" }, direccion: { type: "string", description: "Calle y número (Mar del Plata, salvo que digan otra ciudad)" }, telefono: { type: "string" }, piletero_id: { type: "string", description: "Quién lo atiende (solo coordinación). Si no se dice, quien habla." }, frecuencia: { type: "string", enum: ["Semanal", "Quincenal"] }, valor_visita: { type: "number" }, tipo: { type: "string", enum: ["particular", "institucion"] }, primera_visita: { type: "string", description: "AAAA-MM-DD" }, hora: { type: "string", description: "HH:MM de la primera visita" }, notas: { type: "string" } } } },
   { name: "agregar_herramienta", description: "Prepara una herramienta para el inventario (propia: true si es de quien habla).", input_schema: { type: "object", required: ["nombre"], properties: { nombre: { type: "string" }, propia: { type: "boolean" } } } },
 ];
 
@@ -76,7 +76,7 @@ function sistema(yo: Yo) {
   return `Sos el asistente de la app de José Carrizo e Hijos (mantenimiento de piletas, Mar del Plata). Te habla ${yo.nombre} (${yo.gestor ? "coordinación: puede hacer todo" : "piletero: solo sus clientes, pedidos y trabajos"}). Hoy es ${dia} ${hoy}, ${hora} (Argentina). Los mensajes suelen venir dictados por voz: puede haber errores de transcripción en nombres; buscá el parecido.
 
 Cómo trabajás:
-- Entendé qué quiere: "pasé por X / ya hice X" = registrar_visita; "agregá / cargá un cliente nuevo" = crear_cliente; "agendá / anotame una visita" = programar_visita; "pasala al jueves / cancelá" = mover_visita; "me pidió / le llevo tal producto" = crear_pedido; "le vendí" = registrar_venta; trabajos con crear_trabajo, editar_trabajo, estado_trabajo.
+- Entendé qué quiere: "pasé por X / ya hice X" = registrar_visita; "agregá / cargá / registrá un cliente nuevo" = crear_cliente (si quien habla es coordinación y dice "para Lucas", buscá a Lucas con equipo y pasá piletero_id; si no dice para quién, queda para quien habla; pedí al menos nombre y dirección, y si los dicen, teléfono, frecuencia, valor y desde qué día); "agendá / anotame una visita" = programar_visita; "pasala al jueves / cancelá" = mover_visita; "me pidió / le llevo tal producto" = crear_pedido; "le vendí" = registrar_venta; trabajos con crear_trabajo, editar_trabajo, estado_trabajo.
 - Buscá los ids con clientes, equipo, trabajos, pedidos o productos. Nunca inventes ids. Si hay más de una coincidencia, preguntá cuál con las opciones.
 - Si falta un dato obligatorio, preguntalo en una línea. "Hoy", "ayer", "el lunes": convertilos a AAAA-MM-DD.
 - Las herramientas que escriben devuelven una vista previa (falta_confirmar). La app le muestra a la persona un botón Confirmar: vos NO pidas que escriba "sí"; decí en una o dos líneas qué va a quedar registrado y listo. Nunca mandes confirmar: true.
@@ -152,9 +152,17 @@ Deno.serve(async (req) => {
         try {
           const loc = LOCALES.find((t) => t.name === b.name);
           if (loc) {
-            const a = b.input || {};
-            const resumen = b.name === "crear_cliente" ? `Cliente nuevo: ${a.nombre}, ${a.direccion}` : `Herramienta al inventario: ${a.nombre}`;
-            pendientes.push({ tool: "app:" + b.name, args: a, resumen, detalle: a });
+            const a = { ...(b.input || {}) };
+            let detalle: any = a, resumen = `Herramienta al inventario: ${a.nombre}`;
+            if (b.name === "crear_cliente") {
+              if (!yo.gestor || !a.piletero_id) a.piletero_id = yo.id;
+              const pp = await sb.from("perfiles").select("nombre").eq("id", a.piletero_id).maybeSingle();
+              if (!pp.data) throw new Error("Ese piletero no existe. Buscalo con equipo.");
+              const dup = await sb.from("clientes").select("nombre").ilike("nombre", String(a.nombre)).limit(1);
+              resumen = `Cliente nuevo: ${a.nombre}, ${a.direccion} · lo atiende ${pp.data.nombre}`;
+              detalle = { nombre: a.nombre, direccion: a.direccion, telefono: a.telefono, piletero: pp.data.nombre, frecuencia: a.frecuencia || "Semanal", valor_visita: a.valor_visita, tipo: a.tipo, primera_visita: a.primera_visita ? a.primera_visita + (a.hora ? " " + a.hora : "") : null, notas: a.notas, ojo: dup.data?.length ? `Ya existe un cliente llamado ${dup.data[0].nombre}` : undefined };
+            }
+            pendientes.push({ tool: "app:" + b.name, args: a, resumen, detalle });
             resultados.push({ type: "tool_result", tool_use_id: b.id, content: JSON.stringify({ vista_previa: resumen, nota: "La app ya le muestra el botón Confirmar." }) });
             continue;
           }

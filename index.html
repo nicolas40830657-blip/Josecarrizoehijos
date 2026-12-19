@@ -279,10 +279,11 @@ nav svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.75;s
 #mic svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
 #mic.on{background:#D72113;animation:pulse 1.2s infinite}
 #mic{background:linear-gradient(145deg,#1F63E8,#0B2545)}
-#asis{position:fixed;inset:0;z-index:1200;background:var(--g50);display:flex;flex-direction:column;transform:translateY(100%);transition:transform .32s cubic-bezier(.2,.7,.2,1);padding-top:env(safe-area-inset-top)}
-#asis.on{transform:none}
-body.asisOn #mic,body.asisOn #heard{display:none}
-.asTop{display:flex;align-items:center;gap:8px;padding:12px 14px;background:#fffffff2;-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border-bottom:1px solid var(--g200)}
+#asis{position:fixed;right:12px;bottom:calc(214px + env(safe-area-inset-bottom));width:min(calc(100vw - 24px),400px);height:min(540px,calc(100dvh - 214px - env(safe-area-inset-bottom) - env(safe-area-inset-top) - 16px));z-index:1200;background:var(--g50);display:flex;flex-direction:column;border-radius:24px;overflow:hidden;box-shadow:0 24px 60px #0b254540,0 2px 8px #0b25451a;border:1px solid #ffffff99;transform-origin:calc(100% - 28px) calc(100% + 40px);transform:scale(.6) translateY(30px);opacity:0;pointer-events:none;transition:transform .28s cubic-bezier(.2,.7,.2,1),opacity .2s}
+#asis.on{transform:none;opacity:1;pointer-events:auto}
+body.asisOn #heard{display:none}
+body.asisOn #mic svg{display:none}body.asisOn #mic::after{content:'✕';font-size:22px;font-weight:600}
+.asTop{display:flex;align-items:center;gap:8px;padding:10px 12px 10px 16px;background:#fffffff2;-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border-bottom:1px solid var(--g200)}
 .asTop b{font-size:17px;font-weight:600;letter-spacing:-.3px}
 .asX{width:36px;height:36px;border-radius:50%;border:0;background:var(--g300);font-size:16px;color:var(--ink)}
 #asisL{flex:1;overflow-y:auto;padding:16px 14px 8px;display:flex;flex-direction:column;gap:8px;-webkit-overflow-scrolling:touch}
@@ -306,7 +307,7 @@ body.asisOn #mic,body.asisOn #heard{display:none}
 .asB{width:44px;height:44px;border-radius:50%;border:0;display:grid;place-items:center;background:var(--g300);color:var(--ink);flex:none}
 .asB svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
 .asB.env{background:var(--navy);color:#fff}.asB.on{background:#D72113;color:#fff;animation:pulse 1.2s infinite}
-@media (min-width:900px){#asis{left:auto;width:420px;border-left:1px solid var(--g200);box-shadow:-20px 0 40px #0b25451a}}
+@media (min-width:900px){#asis{right:24px;width:390px;height:min(580px,calc(100vh - 260px))}}
 @keyframes pulse{50%{box-shadow:0 0 0 14px #d7211333}}
 #heard{position:fixed;right:84px;bottom:calc(136px + env(safe-area-inset-bottom));max-width:62%;background:#fffffff2;-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border:1px solid var(--g200);border-radius:18px;padding:10px 14px;font-size:14px;font-weight:600;letter-spacing:-.224px;z-index:700}
 #ruta{position:absolute;z-index:500;top:calc(env(safe-area-inset-top) + 60px);left:12px;right:12px;background:#fffffff2;-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border:1px solid var(--g200);border-radius:18px;padding:14px}
@@ -2206,25 +2207,34 @@ function abrirAsistente() {
   let p = $('#asis');
   if (!p) {
     p = document.createElement('div'); p.id = 'asis';
-    p.innerHTML = `<div class="asTop"><b>✨ Asistente</b><span class="grow"></span><button class="btn sm sec" data-a="asisNuevo">Nueva</button><button class="asX" data-a="asisCerrar" aria-label="Cerrar">✕</button></div><div id="asisL"></div><div class="asBar"><textarea id="asisT" rows="1" placeholder="Escribí o tocá 🎤 para hablar" oninput="this.style.height='auto';this.style.height=Math.min(this.scrollHeight,120)+'px'" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();asisEnviar()}"></textarea><button id="asisMic" class="asB" data-a="asisMic" aria-label="Hablar"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg></button><button class="asB env" data-a="asisEnv" aria-label="Enviar"><svg viewBox="0 0 24 24"><path d="M4 12l16-8-6 16-2-7z"/></svg></button></div>`;
+    p.innerHTML = `<div class="asTop"><b>✨ Asistente</b><span class="grow"></span><button class="btn sm sec" data-a="asisNuevo">Nueva</button><button class="asX" data-a="asisCerrar" aria-label="Cerrar">✕</button></div><div id="asisL"></div><div class="asBar"><textarea id="asisT" rows="1" placeholder="Escribí o mantené 🎤" oninput="this.style.height='auto';this.style.height=Math.min(this.scrollHeight,120)+'px'" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();asisEnviar()}"></textarea><button id="asisMic" class="asB" aria-label="Mantené apretado para hablar"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg></button><button class="asB env" data-a="asisEnv" aria-label="Enviar"><svg viewBox="0 0 24 24"><path d="M4 12l16-8-6 16-2-7z"/></svg></button></div>`;
     document.body.appendChild(p);
+    const m2 = p.querySelector('#asisMic'); let t2 = 0;
+    m2.addEventListener('contextmenu', e => e.preventDefault());
+    m2.addEventListener('pointerdown', e => { e.preventDefault(); try { m2.setPointerCapture(e.pointerId); } catch (x) {} t2 = Date.now(); if (asisDictar(txt => { if (txt) asisEnviar(txt, true); }, true)) m2.classList.add('on'); });
+    ['pointerup', 'pointercancel'].forEach(ev => m2.addEventListener(ev, () => { if (!t2) return; const corto = Date.now() - t2 < 400; t2 = 0; asisParar(); if (corto) toast('Mantené apretado el micrófono mientras hablás'); }));
   }
   p.classList.add('on'); document.body.classList.add('asisOn'); asisPintar();
 }
 function asisCerrar() { asisParar(); $('#asis')?.classList.remove('on'); document.body.classList.remove('asisOn'); }
-function asisParar() { try { asisRec && asisRec.stop(); } catch (e) {} }
-function asisDictar(alTerminar) {
-  if (!SR) { toast('Este navegador no tiene dictado. Usá el micrófono del teclado.'); $('#asisT')?.focus(); return; }
-  if (asisRec) return asisParar();
-  const t = $('#asisT'), base = t ? t.value.trim() : '';
+function asisParar() { asisSoltar = true; try { asisRec && asisRec.stop(); } catch (e) {} }
+// Dictado: empieza al apretar, se corta al soltar y manda lo escuchado. enTexto = escribe en la caja del chat.
+let asisSoltar = false;
+function asisDictar(alTerminar, enTexto) {
+  if (!SR) { toast('Este navegador no tiene dictado: tocá la caja de texto y usá el micrófono del teclado.'); if (enTexto) $('#asisT')?.focus(); return false; }
+  if (asisRec) return false;
+  const t = enTexto ? $('#asisT') : null, base = t ? t.value.trim() : '';
   let oido = '';
+  asisSoltar = false;
   try {
-    asisRec = new SR(); asisRec.lang = 'es-AR'; asisRec.interimResults = true; asisRec.continuous = true;
-    asisRec.onresult = ev => { oido = [...ev.results].map(r => r[0].transcript).join(' '); if (t) t.value = (base ? base + ' ' : '') + oido; if (!t) $('#heard').textContent = oido; };
-    asisRec.onerror = ev => { if (ev.error === 'not-allowed') toast('Permití el micrófono para usar la voz'); };
-    asisRec.onend = () => { asisRec = null; $('#asisMic')?.classList.remove('on'); mic.classList.remove('on'); $('#heard').hidden = true; if (alTerminar) alTerminar(oido.trim()); };
-    asisRec.start(); $('#asisMic')?.classList.add('on');
-  } catch (e) { asisRec = null; toast('No pude usar el micrófono'); }
+    const r = new SR(); asisRec = r; r.lang = 'es-AR'; r.interimResults = true; r.continuous = true;
+    r.onstart = () => { if (asisSoltar) try { r.stop(); } catch (e) {} };
+    r.onresult = ev => { oido = [...ev.results].map(x => x[0].transcript).join(' ').replace(/\s+/g, ' ').trim(); if (t) t.value = (base ? base + ' ' : '') + oido; else $('#heard').textContent = oido || 'Escuchando…'; };
+    r.onerror = ev => { if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') toast('Permití el micrófono para usar la voz'); };
+    r.onend = () => { asisRec = null; $('#asisMic')?.classList.remove('on'); mic.classList.remove('on'); $('#heard').hidden = true; const txt = t ? t.value.trim() : oido; if (alTerminar) alTerminar(txt); };
+    r.start();
+    return true;
+  } catch (e) { asisRec = null; toast('No pude usar el micrófono'); return false; }
 }
 async function asisEnviar(txt, voz) {
   const t = $('#asisT'); txt = (txt ?? (t ? t.value : '')).trim(); if (!txt || asisOcupado) return;
@@ -2250,7 +2260,9 @@ async function asisConfirmar(i, j) {
     if (!sb) await new Promise(r => setTimeout(r, 400));
     else if (p.tool === 'app:crear_cliente') {
       const a = p.args, g = await geo(a.direccion); if (!g) throw new Error('No encontré la dirección ' + a.direccion + '. Cargalo a mano.');
-      await put('c', 'clientes', { nombre: a.nombre, direccion: a.direccion, lat: g[0], lng: g[1], telefono: a.telefono || null, notas: a.notas || '', frecuencia: a.frecuencia || 'Semanal', valor_visita: +a.valor_visita || 0, tipo: a.tipo === 'institucion' ? 'institucion' : 'particular', piletero_id: S.me.id });
+      const pil = isGestor() && a.piletero_id ? a.piletero_id : S.me.id, fr = a.frecuencia === 'Quincenal' ? 'Quincenal' : 'Semanal';
+      const cn = await put('c', 'clientes', { nombre: a.nombre, direccion: a.direccion, lat: g[0], lng: g[1], telefono: a.telefono || null, notas: a.notas || '', frecuencia: fr, valor_visita: +a.valor_visita || 0, tipo: a.tipo === 'institucion' ? 'institucion' : 'particular', piletero_id: pil });
+      if (cn && /^\d{4}-\d{2}-\d{2}$/.test(a.primera_visita || '')) await put('v', 'visitas', { cliente_id: cn.id, fecha: a.primera_visita, hora: a.hora || null, repetir: fr === 'Quincenal' ? 'quincenal' : 'semanal' });
     } else if (p.tool === 'app:agregar_herramienta') {
       const a = p.args; await put('h', 'herramientas', a.propia || !isGestor() ? { nombre: a.nombre, estado: 'en_uso', usuario_id: S.me.id, propietario_id: S.me.id } : { nombre: a.nombre, estado: 'disponible' });
     } else {
@@ -2263,17 +2275,23 @@ async function asisConfirmar(i, j) {
   } catch (e) { p.estado = 'err'; p.error = e.message; }
   asisGuardar(); asisPintar();
 }
-// Burbuja: tocar abre el chat; mantener apretada dicta y lo manda.
+// Burbuja: tocar abre/cierra el chat; mantener apretada dicta mientras la apretás y al soltar lo manda.
 let micT = 0, micLargo = null;
+mic.addEventListener('contextmenu', e => e.preventDefault());
 mic.addEventListener('pointerdown', e => {
-  e.preventDefault(); micT = Date.now();
-  micLargo = setTimeout(() => { micLargo = null; mic.classList.add('on'); $('#heard').hidden = false; $('#heard').textContent = 'Escuchando…'; asisDictar(txt => { if (txt) { abrirAsistente(); asisEnviar(txt, true); } }); }, 350);
+  e.preventDefault(); try { mic.setPointerCapture(e.pointerId); } catch (x) {}
+  micT = Date.now();
+  micLargo = setTimeout(() => {
+    micLargo = null; mic.classList.add('on'); $('#heard').hidden = false; $('#heard').textContent = 'Escuchando…';
+    if (!asisDictar(txt => { if (txt) { abrirAsistente(); asisEnviar(txt, true); } })) { mic.classList.remove('on'); $('#heard').hidden = true; }
+  }, 300);
 });
-['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => mic.addEventListener(ev, () => {
+['pointerup', 'pointercancel'].forEach(ev => mic.addEventListener(ev, () => {
   if (!micT) return; micT = 0;
-  if (micLargo) { clearTimeout(micLargo); micLargo = null; return abrirAsistente(); }
+  if (micLargo) { clearTimeout(micLargo); micLargo = null; return $('#asis')?.classList.contains('on') ? asisCerrar() : abrirAsistente(); }
   asisParar();
 }));
+
 
 // ── Mantener apretada una tarjeta
 let lpT = null, lpDone = false, lpX = 0, lpY = 0;
@@ -2511,7 +2529,6 @@ async function act(e) {
     case 'modo': S.modo = d.id; return trazar();
     case 'cerrarRuta': R = null; rlayer.clearLayers(); return panelRuta();
     case 'asisEnv': return asisEnviar();
-    case 'asisMic': return asisDictar(txt => { if (txt) asisEnviar(null, true); });
     case 'asisEj': return asisEnviar(d.id);
     case 'asisCerrar': return asisCerrar();
     case 'asisNuevo': ASIS = []; asisGuardar(); return asisPintar();
