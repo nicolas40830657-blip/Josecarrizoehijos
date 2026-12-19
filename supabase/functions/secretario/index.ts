@@ -26,7 +26,7 @@ async function datosReales(): Promise<Datos> {
     q("perfiles", "id,nombre,rol,activo,obj_visitas,obj_monto"),
     q("visitas", "id,cliente_id,fecha,hora,repetir,omitir,piletero_id"),
     q("realizadas", "id,visita_id,cliente_id,piletero_id,fecha,valor,nota,productos,abono,tareas,pago_id", (r) => r.gte("fecha", desde)),
-    q("ventas", "id,fecha,tipo,nombre,cantidad,total,vendedor_id,cliente_id,items,anulada,cobrado,cobrado_fecha", (r) => r.gte("fecha", desde)),
+    q("ventas", "id,fecha,tipo,nombre,cantidad,total,vendedor_id,cliente_id,items,anulada,cobrado,cobrado_fecha,pago_id", (r) => r.gte("fecha", desde)),
     q("productos", "id,nombre,stock,stock_min,precio"),
     q("trabajos", "id,tipo,titulo,cliente_id,nombre,direccion,fecha,hora,dias,presupuesto,estado,cobrado,empresa,responsable_id,piletero_id,resp_pago,equipo,notas,pago"),
     q("pagos", "id,piletero_id,fecha,monto,visitas,productos,abonos", (r) => r.gte("fecha", desde)),
@@ -348,6 +348,122 @@ async function escribir(nombre: string, a: any, prueba: boolean, actor: string |
   throw new Error("Herramienta desconocida: " + nombre);
 }
 
+
+// ───────────── Escritura 2: ventas, pedidos, abonos y Farina ─────────────
+const ESCRIBE2 = new Set(["registrar_venta", "entregar_pedido", "marcar_venta_cobrada", "cobrar_abono", "abono_administracion", "pagar_farina"]);
+const mesHoy = () => hoyAR().slice(0, 7);
+async function como(usuario: string, accion: string, args: Record<string, unknown>) {
+  const r = await sb.rpc("secretario_como", { p_usuario: usuario, p_accion: accion, p_args: args });
+  if (r.error) throw new Error(r.error.message);
+  return r.data;
+}
+async function catalogo(prueba: boolean, D: Datos) {
+  if (prueba) return D.productos.map((p) => ({ id: p.id, tipo: "producto", nombre: p.nombre, precio: plata(p.precio), stock: +p.stock, _t: "p" }));
+  const [p, k] = await Promise.all([sb.from("productos").select("id,nombre,precio,stock"), sb.from("kits").select("id,nombre,precio,items")]);
+  return [...(p.data || []).map((x: any) => ({ id: x.id, tipo: "producto", nombre: x.nombre, precio: plata(x.precio), stock: +x.stock, _t: "p" })),
+          ...(k.data || []).map((x: any) => ({ id: x.id, tipo: "kit", nombre: x.nombre, precio: plata(x.precio), contiene: (x.items || []).map((i: any) => `${i.n} × ${(p.data || []).find((y: any) => y.id === i.p)?.nombre || "?"}`), _t: "k" }))];
+}
+const sinT = (l: any[]) => l.map(({ _t, ...x }) => x);
+
+function listaVentas(D: Datos, a: any) {
+  const h = hoyAR(), desde = a?.desde || sumarDias(h, -30);
+  return D.ventas.filter((v) => !v.anulada && (a?.sin_cobrar ? !v.cobrado : v.fecha >= desde) && (!a?.cliente_id || v.cliente_id === a.cliente_id))
+    .sort((x, y) => y.fecha.localeCompare(x.fecha)).slice(0, 150)
+    .map((v) => ({ id: v.id, fecha: v.fecha, producto: v.nombre, cantidad: +v.cantidad, total: plata(v.total), cliente: cliDe(D, v.cliente_id)?.nombre || "sin cliente", vendio: nombreDe(D, v.vendedor_id), cobrada: !!v.cobrado, de_farina: / · Farina/.test(v.nombre || "") }));
+}
+function listaAbonos(D: Datos, a: any) {
+  const mes = a?.mes || mesHoy();
+  const eds = D.clientes.filter((c) => c.tipo === "institucion" && +c.abono > 0);
+  return {
+    mes,
+    edificios_que_cobra_el_piletero: eds.filter((c) => !c.administracion_id).map((c) => { const x = D.abono_cobros.find((y) => y.cliente_id === c.id && y.mes === mes); return { cliente_id: c.id, edificio: c.nombre, abono: plata(c.abono), productos_habituales: plata(c.abono_prod), piletero: nombreDe(D, c.piletero_id), cobrado: x ? { monto: plata(x.monto), por: nombreDe(D, x.piletero_id), fecha: x.fecha } : null }; }),
+    administraciones: D.administraciones.map((x) => { const ed = eds.filter((c) => c.administracion_id === x.id), pg = D.abono_pagos.find((p) => p.administracion_id === x.id && p.mes === mes); return { administracion_id: x.id, administracion: x.nombre, edificios: ed.map((c) => c.nombre), total_del_mes: ed.reduce((t, c) => t + plata(c.abono), 0), pagado: !!pg?.pagado }; }).filter((x) => x.edificios.length),
+  };
+}
+function deudaFarina(D: Datos) {
+  const pend = D.farina.filter((f) => !f.anulado && !f.pago_id), por: Record<string, any> = {};
+  for (const f of pend) { const k = f.usuario_id; (por[k] ??= { usuario_id: k, persona: nombreDe(D, k), total: 0, retiros: [] }); por[k].total += plata(f.total); por[k].retiros.push({ fecha: f.fecha, cliente: cliDe(D, f.cliente_id)?.nombre, total: plata(f.total) }); }
+  return { total: pend.reduce((t, f) => t + plata(f.total), 0), por_persona: Object.values(por) };
+}
+
+async function escribir2(nombre: string, a: any, prueba: boolean, actor: string | null) {
+  const D = prueba ? datosPrueba() : await datosReales();
+  const conf = a?.confirmar === true;
+  const yo = actor || "";
+  const guardar = async (titulo: string, detalle: unknown, hacer: () => Promise<any>) => {
+    if (!conf) return pedirConfirmacion(titulo, detalle);
+    if (prueba) { await anotar("(prueba) " + titulo, JSON.stringify(detalle, null, 1), true); return { ok: true, simulado: true, aviso: "MODO PRUEBA: no se guardó nada en la app real.", resumen: titulo }; }
+    const r = await hacer();
+    await anotar(titulo, JSON.stringify(detalle, null, 1), false);
+    return { ok: true, resumen: titulo, ...(r && typeof r === "object" ? r : {}) };
+  };
+  const persona = (id: any, def: string) => { const u = id || def; if (!D.perfiles.some((p) => p.id === u)) throw new Error("Esa persona no existe en el equipo. Usá la herramienta equipo."); return u; };
+
+  if (nombre === "registrar_venta") {
+    const cat = await catalogo(prueba, D), it = cat.find((x) => x.id === a?.item_id);
+    if (!it) throw new Error("No encontré ese producto o kit. Usá la herramienta productos.");
+    const cant = Math.round(+a?.cantidad || 1); if (cant < 1) throw new Error("cantidad inválida");
+    const c = a?.cliente_id ? cliDe(D, a.cliente_id) : null; if (a?.cliente_id && !c) throw new Error("No encontré ese cliente.");
+    const vend = persona(a?.vendedor_id, yo), far = a?.de_farina === true, cob = a?.cobrada !== false;
+    if (!far && it._t === "p" && it.stock < cant) throw new Error(`Hay ${it.stock} de ${it.nombre} en stock. Si salió de Farina, mandá de_farina: true.`);
+    return guardar(`Venta de ${cant} × ${it.nombre}${c ? " a " + c.nombre : ""}${far ? " (de Farina)" : ""}`, { producto: it.nombre, cantidad: cant, precio_aprox: it.precio * cant, cliente: c?.nombre || "sin cliente", vende: nombreDe(D, vend), origen: far ? "Farina (no toca el stock, queda la deuda con Farina)" : "stock", cobrada: cob }, () =>
+      como(vend, "vender", { tipo: it._t, item: it.id, cant, cliente: c?.id || "", cobrado: cob, farina: far }));
+  }
+
+  if (nombre === "entregar_pedido") {
+    const p = D.pedidos.find((x) => x.id === a?.pedido_id);
+    if (!p) throw new Error("No encontré ese pedido. Usá la herramienta pedidos.");
+    if (["entregado", "cancelado"].includes(p.estado)) throw new Error("El pedido ya está " + p.estado);
+    const items = p.items || [];
+    let far: number[];
+    if (a?.de_farina === "todo" || a?.de_farina === true) far = items.map((i: any) => +i.n);
+    else if (Array.isArray(a?.de_farina)) far = items.map((i: any, k: number) => Math.min(Math.max(Math.round(+a.de_farina[k] || 0), 0), +i.n));
+    else far = items.map(() => 0);
+    const quien = persona(a?.entrega_id, yo), cob = a?.cobrado === true;
+    return guardar(`Pedido de ${cliDe(D, p.cliente_id)?.nombre} entregado ($${plata(p.total)})`, { cliente: cliDe(D, p.cliente_id)?.nombre, productos: items.map((i: any, k: number) => `${i.n} × ${i.nombre}: ${far[k] ? (far[k] === +i.n ? "todo de Farina" : `${far[k]} de Farina y ${i.n - far[k]} del stock`) : "del stock"}`), total: plata(p.total), cobrado: cob, registra: nombreDe(D, quien) }, () =>
+      como(quien, "entregar_pedido", { pedido: p.id, cobrado: cob, farina: far }));
+  }
+
+  if (nombre === "marcar_venta_cobrada") {
+    const v = D.ventas.find((x) => x.id === a?.venta_id); if (!v) throw new Error("No encontré esa venta. Usá la herramienta ventas.");
+    const cob = a?.cobrada !== false;
+    return guardar(`Venta ${v.nombre} a ${cliDe(D, v.cliente_id)?.nombre || "sin cliente"} marcada como ${cob ? "cobrada" : "NO cobrada"}`, { producto: v.nombre, total: plata(v.total), cliente: cliDe(D, v.cliente_id)?.nombre, fecha: v.fecha }, () =>
+      como(yo, "cobrar_venta", { venta: v.id, cobrado: cob }));
+  }
+
+  if (nombre === "cobrar_abono") {
+    const c = cliDe(D, a?.cliente_id); if (!c || !(c.tipo === "institucion" && +c.abono > 0)) throw new Error("Ese cliente no es un edificio con abono. Usá la herramienta abonos.");
+    if (c.administracion_id) throw new Error("Ese edificio lo paga su administración: usá abono_administracion.");
+    const mes = a?.mes || mesHoy(); if (!/^\d{4}-\d{2}$/.test(mes)) throw new Error("mes tiene que ser AAAA-MM");
+    if (D.abono_cobros.some((x) => x.cliente_id === c.id && x.mes === mes)) throw new Error("Ese mes ya está cobrado.");
+    const monto = plata(a?.monto ?? c.abono), prod = plata(a?.productos ?? c.abono_prod ?? 0);
+    if (!monto) throw new Error("Falta el monto"); if (prod > monto) throw new Error("Los productos no pueden ser más que lo cobrado");
+    const pil = persona(a?.piletero_id, c.piletero_id || yo), pilParte = Math.round((monto - prod) * PORC);
+    return guardar(`Abono de ${mes} cobrado en ${c.nombre}: $${monto}`, { edificio: c.nombre, mes, total: monto, mano_de_obra: monto - prod, productos: prod, piletero: `${nombreDe(D, pil)}: $${pilParte}`, empresa: monto - pilParte }, async () => {
+      const r = await sb.from("abono_cobros").insert({ cliente_id: c.id, mes, monto, prod, piletero_id: pil, fecha: hoyAR() }); if (r.error) throw new Error(r.error.message);
+    });
+  }
+
+  if (nombre === "abono_administracion") {
+    const x = D.administraciones.find((y) => y.id === a?.administracion_id); if (!x) throw new Error("No encontré esa administración. Usá la herramienta abonos.");
+    const mes = a?.mes || mesHoy(), pag = a?.pagado !== false;
+    const total = D.clientes.filter((c) => c.administracion_id === x.id && c.tipo === "institucion" && +c.abono > 0).reduce((t, c) => t + plata(c.abono), 0);
+    return guardar(`Abono de ${mes} de ${x.nombre} ${pag ? "pagado" : "marcado como NO pagado"} ($${total})`, { administracion: x.nombre, mes, total }, async () => {
+      const r = pag ? await sb.from("abono_pagos").upsert({ administracion_id: x.id, mes, monto: total, pagado: true, fecha: hoyAR() }, { onConflict: "administracion_id,mes" })
+                    : await sb.from("abono_pagos").delete().eq("administracion_id", x.id).eq("mes", mes);
+      if (r.error) throw new Error(r.error.message);
+    });
+  }
+
+  if (nombre === "pagar_farina") {
+    const u = persona(a?.usuario_id, yo), d = deudaFarina(D).por_persona.find((x: any) => x.usuario_id === u);
+    if (!d) throw new Error(`${nombreDe(D, u)} no tiene nada pendiente con Farina.`);
+    return guardar(`${nombreDe(D, u)} le pagó a Farina $${d.total}`, { persona: nombreDe(D, u), total: d.total, retiros: d.retiros }, () =>
+      como(yo, "pagar_farina", { usuario: u, nota: a?.nota || "" }));
+  }
+  throw new Error("Herramienta desconocida: " + nombre);
+}
+
 // ───────────── Herramientas MCP ─────────────
 const fechaProp = { type: "string", description: "Fecha AAAA-MM-DD" };
 const TOOLS = [
@@ -369,10 +485,21 @@ const TOOLS = [
   { name: "estado_trabajo", description: "ESCRIBE. Cambia el estado de un trabajo: terminar, pagar (a los que trabajaron), cobrado / no_cobrado (al cliente) o cancelar. Pide confirmación.", inputSchema: { type: "object", required: ["trabajo_id", "accion"], properties: { trabajo_id: { type: "string" }, accion: { type: "string", enum: ["terminar", "pagar", "cobrado", "no_cobrado", "cancelar"] }, confirmar: { type: "boolean", description: "true solo después de que el usuario confirmó la vista previa" } } } },
   { name: "confirmar_pedido", description: "ESCRIBE. Confirma un pedido nuevo, con fecha de entrega y quién lo lleva (opcionales). La entrega se registra desde la app. Pide confirmación.", inputSchema: { type: "object", required: ["pedido_id"], properties: { pedido_id: { type: "string" }, entrega: fechaProp, lleva_id: { type: "string" }, confirmar: { type: "boolean", description: "true solo después de que el usuario confirmó la vista previa" } } } },
 
+  { name: "productos", description: "Productos y kits con id, precio y stock, para registrar ventas.", inputSchema: { type: "object", properties: { buscar: { type: "string" } } } },
+  { name: "ventas", description: "Ventas con id (por defecto, los últimos 30 días). sin_cobrar: true trae todas las que falta cobrar.", inputSchema: { type: "object", properties: { desde: fechaProp, sin_cobrar: { type: "boolean" }, cliente_id: { type: "string" } } } },
+  { name: "abonos", description: "Abonos de edificios de un mes (por defecto el actual): los que cobra el piletero (con cliente_id) y los de administraciones (con administracion_id), y si ya están cobrados o pagados.", inputSchema: { type: "object", properties: { mes: { type: "string", description: "AAAA-MM" } } } },
+  { name: "farina", description: "Deuda pendiente con Farina, total y por persona (con usuario_id).", inputSchema: { type: "object", properties: {} } },
+  { name: "registrar_venta", description: "ESCRIBE. Registra una venta de un producto o kit (descuenta stock, o si de_farina: true queda como deuda con Farina). Por defecto vende Nico y queda cobrada. Pide confirmación.", inputSchema: { type: "object", required: ["item_id"], properties: { item_id: { type: "string" }, cantidad: { type: "integer", default: 1 }, cliente_id: { type: "string" }, de_farina: { type: "boolean", default: false }, cobrada: { type: "boolean", default: true }, vendedor_id: { type: "string" }, confirmar: { type: "boolean", description: "true solo después de que el usuario confirmó la vista previa" } } } },
+  { name: "entregar_pedido", description: "ESCRIBE. Marca un pedido como entregado y registra las ventas. de_farina: \"todo\", o una lista con cuántas unidades de cada producto del pedido salen de Farina (en el mismo orden); lo demás sale del stock. Pide confirmación.", inputSchema: { type: "object", required: ["pedido_id"], properties: { pedido_id: { type: "string" }, de_farina: { description: "\"todo\" o lista de números por producto", anyOf: [{ type: "string", enum: ["todo"] }, { type: "array", items: { type: "integer" } }] }, cobrado: { type: "boolean", default: false }, entrega_id: { type: "string", description: "Quién lo entregó (por defecto Nico)" }, confirmar: { type: "boolean", description: "true solo después de que el usuario confirmó la vista previa" } } } },
+  { name: "marcar_venta_cobrada", description: "ESCRIBE. Marca una venta como cobrada (o no cobrada con cobrada: false). Pide confirmación.", inputSchema: { type: "object", required: ["venta_id"], properties: { venta_id: { type: "string" }, cobrada: { type: "boolean", default: true }, confirmar: { type: "boolean", description: "true solo después de que el usuario confirmó la vista previa" } } } },
+  { name: "cobrar_abono", description: "ESCRIBE. Registra que el piletero cobró el abono de un edificio sin administración: total y cuánto de eso son productos (70% de la mano de obra para el piletero, el resto y los productos para la empresa). Pide confirmación.", inputSchema: { type: "object", required: ["cliente_id"], properties: { cliente_id: { type: "string" }, mes: { type: "string", description: "AAAA-MM, por defecto el actual" }, monto: { type: "number" }, productos: { type: "number" }, piletero_id: { type: "string" }, confirmar: { type: "boolean", description: "true solo después de que el usuario confirmó la vista previa" } } } },
+  { name: "abono_administracion", description: "ESCRIBE. Marca como pagado (o no pagado) el abono del mes de una administración. Pide confirmación.", inputSchema: { type: "object", required: ["administracion_id"], properties: { administracion_id: { type: "string" }, mes: { type: "string" }, pagado: { type: "boolean", default: true }, confirmar: { type: "boolean", description: "true solo después de que el usuario confirmó la vista previa" } } } },
+  { name: "pagar_farina", description: "ESCRIBE. Registra que una persona le pagó a Farina todo lo que tenía pendiente. Por defecto, Nico. Pide confirmación.", inputSchema: { type: "object", properties: { usuario_id: { type: "string" }, nota: { type: "string" }, confirmar: { type: "boolean", description: "true solo después de que el usuario confirmó la vista previa" } } } },
 ];
 
 async function llamar(nombre: string, a: any, prueba: boolean, actor: string | null) {
   if (ESCRIBE.has(nombre)) return escribir(nombre, a, prueba, actor);
+  if (ESCRIBE2.has(nombre)) return escribir2(nombre, a, prueba, actor);
   if (nombre === "dejar_mensaje") {
     const tipo = ["reporte", "alerta", "sugerencia", "borrador"].includes(a?.tipo) ? a.tipo : "reporte";
     if (!a?.titulo || !a?.texto) throw new Error("Faltan titulo o texto");
@@ -398,6 +525,10 @@ async function llamar(nombre: string, a: any, prueba: boolean, actor: string | n
     case "equipo": return equipo(D);
     case "trabajos": return listaTrabajos(D, a);
     case "pedidos": return listaPedidos(D, a);
+    case "productos": { const b = String(a?.buscar || "").toLowerCase(); return sinT((await catalogo(prueba, D)).filter((x) => !b || x.nombre.toLowerCase().includes(b))); }
+    case "ventas": return listaVentas(D, a);
+    case "abonos": return listaAbonos(D, a);
+    case "farina": return deudaFarina(D);
   }
   throw new Error("Herramienta desconocida: " + nombre);
 }
@@ -409,7 +540,7 @@ async function responder(m: any, prueba: boolean, actor: string | null) {
   const err = (code: number, message: string) => ({ jsonrpc: "2.0", id: m.id, error: { code, message } });
   switch (m.method) {
     case "initialize":
-      return ok({ protocolVersion: m.params?.protocolVersion || "2025-06-18", capabilities: { tools: { listChanged: false } }, serverInfo: { name: prueba ? "jch-secretario-prueba" : "jch-secretario", version: "1.1.0" },
+      return ok({ protocolVersion: m.params?.protocolVersion || "2025-06-18", capabilities: { tools: { listChanged: false } }, serverInfo: { name: prueba ? "jch-secretario-prueba" : "jch-secretario", version: "1.2.0" },
         instructions: (prueba ? "MODO PRUEBA: todos los datos son inventados. " : "") + "Datos de José Carrizo e Hijos (mantenimiento de piletas, Mar del Plata). Montos en pesos argentinos. Las herramientas marcadas ESCRIBE cambian datos de la app: primero llamalas sin confirmar para obtener la vista previa, leésela al usuario y recién con su sí llamalas de nuevo con confirmar: true. Si hay más de un cliente o trabajo que coincide con lo que dijo, preguntá cuál antes de seguir. Nunca inventes ids: buscalos con clientes, equipo, trabajos o pedidos." });
     case "ping": return ok({});
     case "tools/list": return ok({ tools: TOOLS });
