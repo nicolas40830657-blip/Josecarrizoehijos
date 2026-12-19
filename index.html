@@ -481,6 +481,7 @@ body.enEq #eqBtn .nb{display:none}
 .bub.me{align-self:flex-end;background:var(--navy);color:#fff;border-radius:18px 18px 6px 18px}
 .bub small{display:block;font-size:11px;opacity:.65;margin-top:4px}
 .bub img{display:block;max-width:100%;max-height:260px;border-radius:12px;margin-bottom:6px}
+.eqBot{max-width:94%}.eqBot .bub{width:100%}.bub img.tarjetaImg{max-height:none;width:100%;border-radius:14px;cursor:pointer}
 .cbar{display:flex;gap:8px;align-items:flex-end}
 .cbar textarea{margin:0;flex:1;resize:none;border-radius:22px}
 .ib{width:46px;height:46px;flex:none;border-radius:50%;background:var(--g50);display:grid;place-items:center;cursor:pointer;font-size:20px}
@@ -1131,7 +1132,7 @@ function eqBadge() {
 }
 async function cargarEq() {
   if (!sb) return;
-  const x = await sb.from('chat_equipo').select('id,autor_id,texto,foto,menciones,creado').order('creado', { ascending: false }).limit(150);
+  const x = await sb.from('chat_equipo').select('id,autor_id,texto,foto,menciones,creado,bot,tarjeta').order('creado', { ascending: false }).limit(150);
   if (x.error) return;
   const nuevos = eqVistos ? x.data.filter(m => !eqVistos.has(m.id) && m.autor_id !== S.me?.id) : [];
   eqVistos = new Set(x.data.map(m => m.id));
@@ -1154,9 +1155,10 @@ function renderEq() {
   const el = $('#eqMsgs'), abajo = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
   let dia = '';
   el.innerHTML = '<div class="eqDia eqInfo">🧹 Los mensajes y fotos se borran solos a los 30 días</div>' + (S.eq.length ? S.eq.map(m => {
-    const d = new Date(m.creado), dd = d.toDateString(), yo = m.autor_id === S.me?.id, p = P(m.autor_id) || { nombre: '?' };
+    const d = new Date(m.creado), dd = d.toDateString(), yo = !m.bot && m.autor_id === S.me?.id, p = m.bot ? { nombre: 'Secretario' } : (P(m.autor_id) || { nombre: '?' });
     const sep = dd !== dia ? (dia = dd, `<div class="eqDia">${dd === new Date().toDateString() ? 'Hoy' : dd === new Date(Date.now() - 864e5).toDateString() ? 'Ayer' : d.toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' })}</div>`) : '';
     const meMenc = (m.menciones || []).includes(S.me?.id);
+    if (m.bot) return sep + `<div class="eqFila eqBot"><span class="eqAvt" style="background:linear-gradient(145deg,#1F63E8,#0B2545)">✨</span><div class="bub"><b class="eqAut" style="color:#1F63E8">Secretario</b>${m.tarjeta ? `<img class="tarjetaImg" src="${tarjetaURL(m.tarjeta)}" alt="${esc(m.tarjeta.titulo || 'Resumen')}" data-a="tarjComp" data-id="eq|${m.id}">` : ''}${textoEq(m.texto)}${m.tarjeta ? `<button class="btn sm sec" data-a="tarjComp" data-id="eq|${m.id}" style="margin-top:6px">📤 Compartir imagen</button>` : ''}<small>${d.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })}</small></div></div>`;
     return sep + `<div class="eqFila ${yo ? 'yo' : ''}">${yo ? '' : `<span class="eqAvt" style="background:${col(m.autor_id)}">${esc(alias(p)[0].toUpperCase())}</span>`}<div class="bub ${yo ? 'me' : ''} ${meMenc ? 'mencion' : ''}">${yo ? '' : `<b class="eqAut" style="color:${col(m.autor_id)}">${esc(alias(p))}</b>`}${m.foto ? `<img src="${esc(m.foto)}" alt="Foto" data-a="verFotoEq" data-src="${esc(m.foto)}">` : ''}${textoEq(m.texto)}<small>${d.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })}</small></div></div>`;
   }).join('') : '<p class="note" style="margin:auto">Todavía no hay mensajes. ¡Escribí el primero! Usá @ para avisarle a alguien (le llega una notificación).</p>');
   if (abajo || !el.dataset.listo) { el.scrollTop = el.scrollHeight; el.dataset.listo = 1; }
@@ -2597,7 +2599,7 @@ async function act(e) {
     case 'cerrarRuta': R = null; rlayer.clearLayers(); return panelRuta();
     case 'tarjComp': {
       const q = d.id.split('|'); let sp = null;
-      if (q[0] === 'sc') sp = S.scm.find(x => x.id === q[1])?.datos?.tarjeta; else sp = asisCargar()[+q[1]]?.paneles?.[+q[2]];
+      if (q[0] === 'sc') sp = S.scm.find(x => x.id === q[1])?.datos?.tarjeta; else if (q[0] === 'eq') sp = (S.eq || []).find(x => x.id === q[1])?.tarjeta; else sp = asisCargar()[+q[1]]?.paneles?.[+q[2]];
       if (sp) await tarjetaCompartir(sp); return;
     }
     case 'asisEnv': return asisEnviar();
