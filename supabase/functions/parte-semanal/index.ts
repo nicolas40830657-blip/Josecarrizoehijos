@@ -38,8 +38,11 @@ async function claude(key: string, system: string, pedido: string) {
 }
 const SISTEMA = (que: string) => `Sos el secretario de José Carrizo e Hijos (mantenimiento de piletas, Mar del Plata). Escribís ${que} para la administración (José, Nico y la administradora). Español rioplatense, claro y concreto, sin tecnicismos. Usá SOLO los datos que te pasan; si algo no está, no lo inventes. Formato: títulos en **negrita** y guiones, montos en pesos con punto de miles.`;
 const puntos = (texto: string, titulo: string) => (texto.split(new RegExp("\\*\\*(?:\\d+\\.\\s*)?" + titulo + "[^*]*\\*\\*", "i"))[1] || "").split("\n").map((l) => l.replace(/^[-•*\d.\s]+/, "").replace(/\*\*/g, "").trim()).filter((l) => l && !/^\*\*/.test(l)).slice(0, 5);
-const rendirDe = (cuentas: any) => (Array.isArray(cuentas) ? cuentas : []).map((c: any) => ({ t: c.persona, v: Math.round((+c.visitas_a_rendir || 0) + (+c.ventas_a_rendir || 0) + (+c.abonos_a_rendir || 0)) })).filter((x: any) => x.v > 0).sort((a: any, b: any) => b.v - a.v);
-const porPiletero = (m: any) => Object.entries(m?.visitas_realizadas?.por_piletero || {}).map(([t, x]: any) => ({ t, v: x.visitas })).sort((a: any, b: any) => b.v - a.v);
+const rendirDe = (cuentas: any) => (Array.isArray(cuentas) ? cuentas : []).map((c: any) => ({ t: lindo(c.persona), v: Math.round((+c.visitas_a_rendir || 0) + (+c.ventas_a_rendir || 0) + (+c.abonos_a_rendir || 0)) })).filter((x: any) => x.v > 0).sort((a: any, b: any) => b.v - a.v);
+// Nombre lindo para mostrar ("carrizojose1965" → "José", "sofiacarrizovillarreal" → "Sofía").
+const NOMBRES: Record<string, string> = { jose: "José", sofia: "Sofía", nico: "Nico", nicolas: "Nicolás", lucas: "Lucas", luks: "Luks", mariano: "Mariano", viviana: "Viviana", maria: "María", juan: "Juan", pablo: "Pablo", martin: "Martín" };
+const lindo = (n: string) => { const s0 = String(n || "").trim(); if (/\s/.test(s0) || (!/\d/.test(s0) && s0.length <= 10)) return s0.split(/\s+/)[0]; const b = s0.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f\d_.]/g, ""); for (const [k, v] of Object.entries(NOMBRES)) if (b.startsWith(k) || b.endsWith(k) || b.includes(k)) return v; return s0.replace(/\d+/g, ""); };
+const porPiletero = (m: any) => Object.entries(m?.visitas_realizadas?.por_piletero || {}).map(([t, x]: any) => ({ t: lindo(t), v: x.visitas })).sort((a: any, b: any) => b.v - a.v);
 const stockLista = (alertas: any) => (alertas?.stock_por_reponer || []).length ? [{ titulo: "Stock por reponer", rojo: true, items: alertas.stock_por_reponer.map((x: any) => `${x.producto}: ${x.stock} (mín. ${x.minimo})`) }] : [];
 
 async function semanal(key: string, actor: string | null) {
@@ -108,7 +111,7 @@ async function cierreSemana(key: string, actor: string | null) {
   const tl = Array.isArray(trabajos) ? trabajos : [], hechos = tl.filter((t: any) => ["terminado", "pagado"].includes(t.estado) && t.fecha >= lunes && t.fecha <= hoy), vienen = tl.filter((t: any) => t.estado === "programado" && t.fecha > hoy);
   const unidades = Object.values(sem?.consumo_de_productos || {}).reduce((t: number, n: any) => t + (+n || 0), 0);
   const prox = (agenda?.lo_que_viene || []).filter((d: any) => d.fecha > hoy).reduce((t: number, d: any) => t + (+d.visitas || 0), 0);
-  const datos = { semana: `${dm(lunes)} al ${dm(hoy)}`, visitas: vis, por_piletero: pp, trabajos_terminados: hechos.map((t: any) => `${t.titulo || t.tipo} · ${t.cliente || ""}`), clientes_nuevos: nuevos, productos_entregados: unidades, visitas_semana_que_viene: prox, trabajos_que_vienen: vienen.slice(0, 4).map((t: any) => `${t.titulo || t.tipo} · ${t.cliente || ""} (${dm(t.fecha)})`), preparo_el_reporte: adm };
+  const datos = { semana: `${dm(lunes)} al ${dm(hoy)}`, visitas: vis, por_piletero: pp, nota_nombres: "Usá estos nombres tal cual (ya están lindos).", trabajos_terminados: hechos.map((t: any) => `${t.titulo || t.tipo} · ${t.cliente || ""}`), clientes_nuevos: nuevos, productos_entregados: unidades, visitas_semana_que_viene: prox, trabajos_que_vienen: vienen.slice(0, 4).map((t: any) => `${t.titulo || t.tipo} · ${t.cliente || ""} (${dm(t.fecha)})`), preparo_el_reporte: adm };
   const { texto, uso } = await claude(key, "Sos el Secretario virtual de José Carrizo e Hijos (mantenimiento de piletas, Mar del Plata). Escribís en el chat grupal del equipo (pileteros, coordinación y administración). Tono cálido, rioplatense, motivador y breve. NUNCA menciones plata, montos, facturación, cobros ni deudas. Usá solo los datos que te pasan.",
     `Escribí el mensaje de cierre de semana para el grupo, de 4 a 6 líneas cortas con 2 a 4 emojis, sin títulos ni negritas:\n- Arrancá deseando buen fin de semana.\n- Contá lo que se logró: visitas, quién hizo más visitas (felicitalo por nombre), trabajos terminados y clientes nuevos si hay.\n- Una línea de lo que se viene la semana próxima.\n- ${adm ? `Cerrá agradeciendo a ${adm}, que preparó este reporte desde administración, y al equipo por el laburo.` : "Cerrá agradeciendo al equipo por el laburo."}\n\nDatos:\n${JSON.stringify(datos)}`);
   const tarjeta = {
@@ -116,7 +119,7 @@ async function cierreSemana(key: string, actor: string | null) {
     kpis: [{ t: "Visitas", v: vis }, { t: "Trabajos terminados", v: hechos.length }, { t: "Clientes nuevos", v: nuevos.length }, { t: "Productos entregados", v: unidades }],
     barras: pp.length ? [{ titulo: "Visitas por piletero", items: pp }] : [],
     listas: [
-      ...(pp.length ? [{ titulo: "Destacado de la semana", items: [`🏆 ${pp[0].t}: ${pp[0].v} visitas`] }] : []),
+      ...(pp.length ? [{ titulo: "Destacado de la semana", items: [`🏆 ${pp.filter((x: any) => x.v === pp[0].v).map((x: any) => x.t).join(" y ")}: ${pp[0].v} visitas`] }] : []),
       ...(prox || vienen.length ? [{ titulo: "La semana que viene", items: [...(prox ? [`${prox} visitas programadas`] : []), ...vienen.slice(0, 3).map((t: any) => `${t.titulo || t.tipo} · ${t.cliente || ""} (${dm(t.fecha)})`)] }] : []),
       ...(adm ? [{ titulo: "Reporte preparado por", items: [`${adm} · Administración 🙌`] }] : []),
     ],
@@ -136,6 +139,7 @@ Deno.serve(async (req) => {
       const conf = await sb.from("secretario_config").select("cierre_semana_grupo").eq("id", 1).maybeSingle();
       if (conf.data?.cierre_semana_grupo === false && !body?.forzar) return new Response(JSON.stringify({ ok: true, salteado: "cierre_semana_grupo apagado" }), { headers: { "content-type": "application/json" } });
       const cs = await cierreSemana(key, cfg.data.actor_id);
+      if (body?.vista === true) return new Response(JSON.stringify({ ok: true, vista: true, texto: cs.texto, tarjeta: cs.tarjeta, uso: cs.uso }), { headers: { "content-type": "application/json" } });
       const c = await sb.from("chat_equipo").insert({ autor_id: null, bot: "secretario", texto: cs.texto, tarjeta: cs.tarjeta }).select("id").single();
       if (c.error) throw new Error(c.error.message);
       if (body?.aviso !== false) await sb.rpc("avisar_equipo", { p_titulo: "🌞 El Secretario: cierre de la semana", p_cuerpo: cs.texto, p_url: "index.html#equipo=1" });
