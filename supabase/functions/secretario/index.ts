@@ -299,6 +299,35 @@ async function enviarEscritura(nombre: string, a: any, prueba: boolean, actor: s
   return j.ok;
 }
 
+
+// ───────────── Facturación (lectura) ─────────────
+const mesAnterior = (m: string) => { const [y, n] = m.split("-").map(Number); return n === 1 ? `${y - 1}-12` : `${y}-${String(n - 1).padStart(2, "0")}`; };
+async function facturacion(a: any, prueba: boolean) {
+  const mes = a?.mes || mesAnterior(hoyAR().slice(0, 7));
+  if (!/^\d{4}-\d{2}$/.test(mes)) throw new Error("mes tiene que ser AAAA-MM");
+  if (prueba) return { mes, aviso: "MODO PRUEBA: datos inventados", administraciones: [{ administracion_id: "a1", administracion: "Administración Costa (prueba)", email: "facturas@prueba.com", edificios: [{ cliente_id: "c11", edificio: "Edificio Mirador", direccion: "Mitre 2370", cuit: "30000000001", abono: 180000 }, { cliente_id: "c12", edificio: "Edificio Torre Mar", direccion: "San Luis 2507", cuit: null, abono: 155000 }], total: 335000, facturas_del_mes: [] }], edificios_sin_administracion: [], otras_facturas_del_mes: [] };
+  const [ad, cl, fa, tr] = await Promise.all([
+    sb.from("administraciones").select("id,nombre,email,cuit,contacto"),
+    sb.from("clientes").select("id,nombre,direccion,tipo,abono,administracion_id,cuit,email_factura"),
+    sb.from("facturas").select("id,mes,administracion_id,cliente_id,trabajo_id,concepto,numero,monto,email,estado,enviada").or(`mes.eq.${mes},estado.eq.pendiente`),
+    sb.from("trabajos").select("id,titulo,tipo,cliente_id,nombre,fecha,presupuesto,estado").in("estado", ["terminado", "pagado"]).gte("fecha", mes + "-01").lt("fecha", (() => { const [y, n] = mes.split("-").map(Number); return n === 12 ? `${y + 1}-01-01` : `${y}-${String(n + 1).padStart(2, "0")}-01`; })()),
+  ]);
+  for (const r of [ad, cl, fa, tr]) if (r.error) throw new Error(r.error.message);
+  const eds = (cl.data || []).filter((c: any) => c.tipo === "institucion" && +c.abono > 0);
+  const fx = (f: any) => ({ id: f.id, concepto: f.concepto, numero: f.numero, monto: plata(f.monto), email: f.email, estado: f.estado, enviada: f.enviada ? String(f.enviada).slice(0, 10) : null });
+  const usadas = new Set<string>();
+  const adms = (ad.data || []).map((x: any) => { const ed = eds.filter((c: any) => c.administracion_id === x.id); const fs = (fa.data || []).filter((f: any) => f.administracion_id === x.id && f.mes === mes); fs.forEach((f: any) => usadas.add(f.id)); return { administracion_id: x.id, administracion: x.nombre, email: x.email || null, cuit: x.cuit || null, edificios: ed.map((c: any) => ({ cliente_id: c.id, edificio: c.nombre, direccion: c.direccion, cuit: c.cuit || null, abono: plata(c.abono), facturado: fs.some((f: any) => f.cliente_id === c.id) })), total: ed.reduce((t: number, c: any) => t + plata(c.abono), 0), facturas_del_mes: fs.map(fx) }; }).filter((x: any) => x.edificios.length || x.facturas_del_mes.length);
+  const sinAdm = eds.filter((c: any) => !c.administracion_id).map((c: any) => { const fs = (fa.data || []).filter((f: any) => f.cliente_id === c.id && f.mes === mes); fs.forEach((f: any) => usadas.add(f.id)); return { cliente_id: c.id, edificio: c.nombre, direccion: c.direccion, cuit: c.cuit || null, email: c.email_factura || null, abono: plata(c.abono), facturas_del_mes: fs.map(fx) }; });
+  return {
+    mes, nota: "Los abonos se facturan los primeros días del mes siguiente. Si un monto de la factura no coincide con el abono, preguntale a Nico antes de mandarla.",
+    administraciones: adms, edificios_sin_administracion: sinAdm,
+    trabajos_terminados_del_mes: (tr.data || []).map((t: any) => ({ trabajo_id: t.id, trabajo: t.titulo || t.tipo, cliente: (cl.data || []).find((c: any) => c.id === t.cliente_id)?.nombre || t.nombre, fecha: t.fecha, monto: plata(t.presupuesto), facturado: (fa.data || []).some((f: any) => f.trabajo_id === t.id) })),
+    otras_facturas_del_mes: (fa.data || []).filter((f: any) => !usadas.has(f.id)).map(fx),
+    faltan_datos: [...adms.filter((x: any) => !x.email).map((x: any) => `Falta el email de facturación de ${x.administracion}`), ...sinAdm.filter((c: any) => !c.email).map((c: any) => `Falta el email de facturación de ${c.edificio}`)],
+  };
+}
+
+const ESCRIBE4 = new Set(["registrar_factura", "datos_facturacion"]);
 // ───────────── Herramientas MCP ─────────────
 const fechaProp = { type: "string", description: "Fecha AAAA-MM-DD" };
 const TOOLS = [
@@ -333,12 +362,17 @@ const TOOLS = [
   { name: "programar_visita", description: "ESCRIBE. Programa una visita de mantenimiento nueva para un cliente: un día suelto o fija cada semana / cada 15 días desde esa fecha. ya_hecha: true además la marca como realizada (solo hoy o antes). Pide confirmación.", inputSchema: { type: "object", required: ["cliente_id", "fecha"], properties: { cliente_id: { type: "string" }, fecha: fechaProp, hora: { type: "string", description: "HH:MM" }, repetir: { type: "string", enum: ["no", "semanal", "quincenal"], default: "no" }, piletero_id: { type: "string", description: "Por defecto, el piletero del cliente" }, ya_hecha: { type: "boolean", default: false }, nota: { type: "string" }, confirmar: { type: "boolean", description: "true solo después de que el usuario confirmó la vista previa" } } } },
   { name: "mover_visita", description: "ESCRIBE. Cambia de día una visita programada (fecha_nueva) o la cancela (sin fecha_nueva). Si la visita es fija, por defecto cambia solo ese día; toda_la_serie: true cambia todas desde ahora (o deja de repetirla si se cancela). Pide confirmación.", inputSchema: { type: "object", required: ["cliente_id", "fecha_actual"], properties: { cliente_id: { type: "string" }, fecha_actual: fechaProp, fecha_nueva: fechaProp, hora: { type: "string" }, toda_la_serie: { type: "boolean", default: false }, confirmar: { type: "boolean", description: "true solo después de que el usuario confirmó la vista previa" } } } },
   { name: "crear_pedido", description: "ESCRIBE. Carga un pedido nuevo de productos o kits para un cliente (queda en Pedidos y avisa a coordinación; el stock se descuenta al entregar). Pide confirmación.", inputSchema: { type: "object", required: ["cliente_id", "productos"], properties: { cliente_id: { type: "string" }, productos: { type: "array", items: { type: "object", required: ["item_id"], properties: { item_id: { type: "string" }, cantidad: { type: "integer", default: 1 } } } }, pago: { type: "string", enum: ["cuenta", "transferencia", "efectivo"], default: "cuenta" }, entrega: fechaProp, lleva_id: { type: "string" }, nota: { type: "string" }, confirmar: { type: "boolean", description: "true solo después de que el usuario confirmó la vista previa" } } } },
+  { name: "facturacion", description: "Qué hay que facturar en un mes (por defecto, el mes anterior): administraciones y edificios con su email y CUIT de facturación, abonos, trabajos terminados, y qué facturas ya se registraron. También lista los datos que faltan.", inputSchema: { type: "object", properties: { mes: { type: "string", description: "AAAA-MM, mes facturado" } } } },
+  { name: "registrar_factura", description: "ESCRIBE. Anota una factura en la app (por defecto como enviada, después de mandarla por mail). También sirve para marcar una factura ya registrada como pagada o anulada (mismo numero). Pide confirmación.", inputSchema: { type: "object", required: ["concepto"], properties: { administracion_id: { type: "string" }, cliente_id: { type: "string", description: "Edificio o cliente de la factura" }, trabajo_id: { type: "string" }, mes: { type: "string", description: "AAAA-MM facturado" }, concepto: { type: "string" }, numero: { type: "string", description: "Punto de venta y número, ej. 00001-00000117" }, monto: { type: "number" }, email: { type: "string" }, gmail_id: { type: "string", description: "id del mail enviado" }, estado: { type: "string", enum: ["enviada", "pendiente", "pagada", "anulada"], default: "enviada" }, confirmar: { type: "boolean", description: "true solo después de que el usuario confirmó la vista previa" } } } },
+  { name: "datos_facturacion", description: "ESCRIBE. Guarda el email de facturación y/o el CUIT de una administración o de un edificio. Pide confirmación.", inputSchema: { type: "object", properties: { administracion_id: { type: "string" }, cliente_id: { type: "string" }, email: { type: "string" }, cuit: { type: "string" }, confirmar: { type: "boolean", description: "true solo después de que el usuario confirmó la vista previa" } } } },
 ];
 
 async function llamar(nombre: string, a: any, prueba: boolean, actor: string | null) {
   if (ESCRIBE.has(nombre)) return enviarEscritura(nombre, a, prueba, actor);
   if (ESCRIBE2.has(nombre)) return enviarEscritura(nombre, a, prueba, actor);
   if (ESCRIBE3.has(nombre)) return enviarEscritura(nombre, a, prueba, actor);
+  if (ESCRIBE4.has(nombre)) return enviarEscritura(nombre, a, prueba, actor);
+  if (nombre === "facturacion") return facturacion(a, prueba);
   if (nombre === "dejar_mensaje") {
     const tipo = ["reporte", "alerta", "sugerencia", "borrador"].includes(a?.tipo) ? a.tipo : "reporte";
     if (!a?.titulo || !a?.texto) throw new Error("Faltan titulo o texto");
@@ -379,7 +413,7 @@ async function responder(m: any, prueba: boolean, actor: string | null) {
   const err = (code: number, message: string) => ({ jsonrpc: "2.0", id: m.id, error: { code, message } });
   switch (m.method) {
     case "initialize":
-      return ok({ protocolVersion: m.params?.protocolVersion || "2025-06-18", capabilities: { tools: { listChanged: false } }, serverInfo: { name: prueba ? "jch-secretario-prueba" : "jch-secretario", version: "1.3.0" },
+      return ok({ protocolVersion: m.params?.protocolVersion || "2025-06-18", capabilities: { tools: { listChanged: false } }, serverInfo: { name: prueba ? "jch-secretario-prueba" : "jch-secretario", version: "1.4.0" },
         instructions: (prueba ? "MODO PRUEBA: todos los datos son inventados. " : "") + "Datos de José Carrizo e Hijos (mantenimiento de piletas, Mar del Plata). Montos en pesos argentinos. Las herramientas marcadas ESCRIBE cambian datos de la app: primero llamalas sin confirmar para obtener la vista previa, leésela al usuario y recién con su sí llamalas de nuevo con confirmar: true. Si hay más de un cliente o trabajo que coincide con lo que dijo, preguntá cuál antes de seguir. Nunca inventes ids: buscalos con clientes, equipo, trabajos o pedidos." });
     case "ping": return ok({});
     case "tools/list": return ok({ tools: TOOLS });

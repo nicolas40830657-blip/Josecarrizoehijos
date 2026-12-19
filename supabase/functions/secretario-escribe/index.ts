@@ -426,12 +426,57 @@ async function escribir3(nombre: string, a: any, prueba: boolean, actor: string 
 }
 
 
+
+// ───────────── Facturación (escritura) ─────────────
+const ESCRIBE4 = new Set(["registrar_factura", "datos_facturacion"]);
+async function escribir4(nombre: string, a: any, prueba: boolean, actor: string | null) {
+  const conf = a?.confirmar === true;
+  const guardar = async (titulo: string, detalle: unknown, hacer: () => Promise<any>) => {
+    if (!conf) return pedirConfirmacion(titulo, detalle);
+    if (prueba) { await anotar("(prueba) " + titulo, JSON.stringify(detalle, null, 1), true); return { ok: true, simulado: true, aviso: "MODO PRUEBA: no se guardó nada en la app real.", resumen: titulo }; }
+    const r = await hacer();
+    await anotar(titulo, JSON.stringify(detalle, null, 1), false);
+    return { ok: true, resumen: titulo, ...(r && typeof r === "object" ? r : {}) };
+  };
+  const okMail = (e: any) => !e || /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(String(e));
+  const uno = async (t: string, id: any, cols: string) => { if (!id) return null; if (prueba) return { id, nombre: "(prueba) " + id }; const r = await sb.from(t).select(cols).eq("id", id).maybeSingle(); if (r.error) throw new Error(r.error.message); if (!r.data) throw new Error("No encontré " + (t === "clientes" ? "ese cliente" : t === "trabajos" ? "ese trabajo" : "esa administración")); return r.data as any; };
+
+  if (nombre === "registrar_factura") {
+    const est = ["enviada", "pendiente", "pagada", "anulada"].includes(a?.estado) ? a.estado : "enviada";
+    if (!a?.concepto) throw new Error("Falta el concepto (por ejemplo 'Mantenimiento de piscina noviembre 2026')");
+    if (a?.mes && !/^\d{4}-\d{2}$/.test(a.mes)) throw new Error("mes tiene que ser AAAA-MM");
+    if (!okMail(a?.email)) throw new Error("El email no es válido");
+    const adm = await uno("administraciones", a?.administracion_id, "id,nombre"), cli = await uno("clientes", a?.cliente_id, "id,nombre,administracion_id"), tr = await uno("trabajos", a?.trabajo_id, "id,titulo,tipo");
+    if (!adm && !cli) throw new Error("Falta a quién es la factura: administracion_id o cliente_id");
+    const admDe = adm || (cli?.administracion_id ? await uno("administraciones", cli.administracion_id, "id,nombre") : null);
+    const numero = a?.numero ? String(a.numero).slice(0, 40) : null;
+    if (numero && !prueba) { const d = await sb.from("facturas").select("id,estado").eq("numero", numero).maybeSingle(); if (d.data && est === "enviada") throw new Error(`La factura ${numero} ya está registrada (${d.data.estado}). Para cambiar su estado mandá estado: pagada o anulada.`);
+      if (d.data) return guardar(`Factura ${numero} marcada como ${est}`, { numero, estado: est }, async () => { const r = await sb.from("facturas").update({ estado: est }).eq("id", d.data.id); if (r.error) throw new Error(r.error.message); }); }
+    const row = { mes: a?.mes || null, administracion_id: adm?.id || cli?.administracion_id || null, cliente_id: cli?.id || null, trabajo_id: tr?.id || null, concepto: String(a.concepto).slice(0, 300), numero, monto: plata(a?.monto), email: a?.email || null, estado: est, enviada: est === "enviada" ? new Date().toISOString() : null, gmail_id: a?.gmail_id ? String(a.gmail_id).slice(0, 100) : null, creado_por: actor };
+    return guardar(`Factura ${numero || ""} ${est} a ${admDe?.nombre || cli?.nombre}: $${row.monto}`, { para: admDe?.nombre || cli?.nombre, edificio: cli?.nombre, trabajo: tr ? tr.titulo || tr.tipo : null, concepto: row.concepto, numero, monto: row.monto, mes: row.mes, email: row.email, estado: est }, async () => {
+      const r = await sb.from("facturas").insert(row).select("id").single(); if (r.error) throw new Error(r.error.message); return { factura_id: r.data.id };
+    });
+  }
+
+  if (nombre === "datos_facturacion") {
+    if (!okMail(a?.email)) throw new Error("El email no es válido");
+    if (a?.cuit && !/^\d{11}$/.test(String(a.cuit).replace(/\D/g, ""))) throw new Error("El CUIT tiene que tener 11 números");
+    const cuit = a?.cuit ? String(a.cuit).replace(/\D/g, "") : undefined;
+    if (a?.administracion_id) { const x = await uno("administraciones", a.administracion_id, "id,nombre,email,cuit"); const f: any = {}; if (a.email !== undefined) f.email = a.email || null; if (cuit) f.cuit = cuit;
+      return guardar(`Datos de facturación de ${x.nombre}`, { antes: { email: x.email, cuit: x.cuit }, ahora: f }, async () => { const r = await sb.from("administraciones").update(f).eq("id", x.id); if (r.error) throw new Error(r.error.message); }); }
+    if (a?.cliente_id) { const x = await uno("clientes", a.cliente_id, "id,nombre,email_factura,cuit"); const f: any = {}; if (a.email !== undefined) f.email_factura = a.email || null; if (cuit) f.cuit = cuit;
+      return guardar(`Datos de facturación de ${x.nombre}`, { antes: { email: x.email_factura, cuit: x.cuit }, ahora: f }, async () => { const r = await sb.from("clientes").update(f).eq("id", x.id); if (r.error) throw new Error(r.error.message); }); }
+    throw new Error("Falta administracion_id o cliente_id");
+  }
+  throw new Error("Herramienta desconocida: " + nombre);
+}
+
 // ───────────── Entrada (solo desde la función secretario) ─────────────
 Deno.serve(async (req) => {
   if (req.method !== "POST" || req.headers.get("x-secretario") !== Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")) return new Response("No encontrado", { status: 404 });
   const { nombre, a, prueba, actor } = await req.json();
   try {
-    const r = ESCRIBE.has(nombre) ? await escribir(nombre, a, !!prueba, actor) : ESCRIBE2.has(nombre) ? await escribir2(nombre, a, !!prueba, actor) : ESCRIBE3.has(nombre) ? await escribir3(nombre, a, !!prueba, actor) : null;
+    const r = ESCRIBE.has(nombre) ? await escribir(nombre, a, !!prueba, actor) : ESCRIBE2.has(nombre) ? await escribir2(nombre, a, !!prueba, actor) : ESCRIBE3.has(nombre) ? await escribir3(nombre, a, !!prueba, actor) : ESCRIBE4.has(nombre) ? await escribir4(nombre, a, !!prueba, actor) : null;
     if (r === null) throw new Error("Herramienta desconocida: " + nombre);
     return new Response(JSON.stringify({ ok: r }), { headers: { "content-type": "application/json" } });
   } catch (e: any) { return new Response(JSON.stringify({ error: e.message }), { headers: { "content-type": "application/json" } }); }
