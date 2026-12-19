@@ -25,10 +25,10 @@ async function datosReales(): Promise<Datos> {
     q("clientes", "id,nombre,direccion,lat,lng,piletero_id,creado,frecuencia,dia,valor_visita,usuario_id,tipo,administracion_id,abono,abono_prod,visitas_semana,contacto"),
     q("perfiles", "id,nombre,rol,activo,obj_visitas,obj_monto"),
     q("visitas", "id,cliente_id,fecha,hora,repetir,omitir,piletero_id"),
-    q("realizadas", "id,visita_id,cliente_id,piletero_id,fecha,valor,nota,productos,abono,tareas", (r) => r.gte("fecha", desde)),
+    q("realizadas", "id,visita_id,cliente_id,piletero_id,fecha,valor,nota,productos,abono,tareas,pago_id", (r) => r.gte("fecha", desde)),
     q("ventas", "id,fecha,tipo,nombre,cantidad,total,vendedor_id,cliente_id,items,anulada,cobrado,cobrado_fecha", (r) => r.gte("fecha", desde)),
     q("productos", "id,nombre,stock,stock_min,precio"),
-    q("trabajos", "id,tipo,titulo,cliente_id,nombre,direccion,fecha,hora,dias,presupuesto,estado,cobrado,empresa,responsable_id,piletero_id"),
+    q("trabajos", "id,tipo,titulo,cliente_id,nombre,direccion,fecha,hora,dias,presupuesto,estado,cobrado,empresa,responsable_id,piletero_id,resp_pago,equipo,notas,pago"),
     q("pagos", "id,piletero_id,fecha,monto,visitas,productos,abonos", (r) => r.gte("fecha", desde)),
     q("abono_pagos", "administracion_id,mes,monto,pagado,fecha"),
     q("abono_cobros", "cliente_id,mes,monto,piletero_id,fecha"),
@@ -219,6 +219,135 @@ function pagosYCobros(D: Datos, a: any) {
   };
 }
 
+
+// ───────────── Escritura (asistente por voz) ─────────────
+// Toda acción que cambia datos pide confirmación: sin confirmar=true devuelve una vista previa.
+// En modo prueba no se guarda nada (se simula). Cada cambio real queda anotado en Tu Secretario.
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const okFecha = (f: any) => typeof f === "string" && /^\d{4}-\d{2}-\d{2}$/.test(f);
+const ESCRIBE = new Set(["registrar_visita", "desmarcar_visita", "crear_trabajo", "editar_trabajo", "estado_trabajo", "confirmar_pedido"]);
+const pedirConfirmacion = (resumen: string, detalle: unknown) => ({ falta_confirmar: true, resumen, detalle, instruccion: "No se guardó nada todavía. Leele el resumen al usuario y, solo si lo confirma, llamá de nuevo a esta herramienta con los mismos datos y confirmar: true." });
+async function anotar(titulo: string, texto: string, prueba: boolean) {
+  await sb.from("secretario_mensajes").insert({ titulo: titulo.slice(0, 200), texto: texto.slice(0, 8000), tipo: "reporte", agente: "Asistente por voz", prueba });
+}
+function exigirId(x: any, que: string) { if (!x || !UUID.test(String(x))) throw new Error(`Falta ${que} (id). Buscalo primero con la herramienta de lista correspondiente.`); return String(x); }
+
+function equipo(D: Datos) { return D.perfiles.filter((p) => p.activo !== false).map((p) => ({ id: p.id, nombre: p.nombre, rol: p.rol })); }
+
+function listaTrabajos(D: Datos, a: any) {
+  const h = hoyAR(), desde = a?.desde || sumarDias(h, -30), hasta = a?.hasta || sumarDias(h, 60);
+  return D.trabajos.filter((t) => t.fecha >= desde && t.fecha <= hasta && (!a?.estado || t.estado === a.estado))
+    .sort((x, y) => x.fecha.localeCompare(y.fecha)).map((t) => ({ id: t.id, fecha: t.fecha, dias: t.dias, tipo: t.tipo, titulo: t.titulo, cliente: cliDe(D, t.cliente_id)?.nombre || t.nombre, direccion: cliDe(D, t.cliente_id)?.direccion || t.direccion, estado: t.estado, cobrado_al_cliente: !!t.cobrado, facturacion: plata(t.presupuesto), empresa: plata(t.empresa), porcentaje_empresa: +t.presupuesto ? Math.round(+t.empresa / +t.presupuesto * 1000) / 10 : null, responsable: nombreDe(D, t.responsable_id), pago_responsable: plata(t.resp_pago), empleados: (t.equipo || []).map((e: any) => ({ nombre: nombreDe(D, e.id), pago: plata(e.pago) })), notas: t.notas }));
+}
+
+function listaPedidos(D: Datos, a: any) {
+  const est = a?.estado || null;
+  return D.pedidos.filter((p) => est ? p.estado === est : ["nuevo", "confirmado"].includes(p.estado)).sort((x, y) => String(y.creado).localeCompare(String(x.creado))).slice(0, 60)
+    .map((p) => ({ id: p.id, cliente: cliDe(D, p.cliente_id)?.nombre, estado: p.estado, total: plata(p.total), productos: (p.items || []).map((i: any) => `${i.n} × ${i.nombre}`), entrega: p.entrega, pedido_el: String(p.creado).slice(0, 10), origen: p.origen }));
+}
+
+async function escribir(nombre: string, a: any, prueba: boolean, actor: string | null) {
+  const D = prueba ? datosPrueba() : await datosReales();
+  const conf = a?.confirmar === true;
+  const guardar = async (titulo: string, detalle: unknown, hacer: () => Promise<any>) => {
+    if (!conf) return pedirConfirmacion(titulo, detalle);
+    if (prueba) { await anotar("(prueba) " + titulo, JSON.stringify(detalle, null, 1), true); return { ok: true, simulado: true, aviso: "MODO PRUEBA: no se guardó nada en la app real.", resumen: titulo }; }
+    const r = await hacer();
+    await anotar(titulo, JSON.stringify(detalle, null, 1), false);
+    return { ok: true, resumen: titulo, ...(r && typeof r === "object" ? r : {}) };
+  };
+
+  if (nombre === "registrar_visita") {
+    const c = cliDe(D, prueba ? a?.cliente_id : exigirId(a?.cliente_id, "cliente_id"));
+    if (!c) throw new Error("No encontré ese cliente.");
+    const fecha = a?.fecha || hoyAR(); if (!okFecha(fecha)) throw new Error("fecha tiene que ser AAAA-MM-DD");
+    if (fecha > hoyAR()) throw new Error("No se puede registrar una visita en una fecha futura.");
+    if (D.realizadas.some((r) => r.cliente_id === c.id && r.fecha === fecha)) throw new Error(`${c.nombre} ya tiene una visita registrada el ${fecha}.`);
+    const vs = D.visitas.filter((v) => v.cliente_id === c.id), v = vs.find((x) => tocaEl(x, fecha)) || vs[0] || null;
+    const pil = a?.piletero_id || v?.piletero_id || c.piletero_id || actor;
+    if (a?.piletero_id && !D.perfiles.some((p) => p.id === a.piletero_id)) throw new Error("Ese piletero no existe. Usá la herramienta equipo.");
+    const abono = c.tipo === "institucion" && +c.abono > 0;
+    const row = { visita_id: v?.id || null, cliente_id: c.id, piletero_id: pil, abono, fecha, valor: plata(c.valor_visita), nota: a?.nota ? String(a.nota).slice(0, 2000) : null, productos: a?.productos ? String(a.productos).slice(0, 1000) : null, tareas: Array.isArray(a?.tareas) && a.tareas.length ? a.tareas.map(String).slice(0, 30) : null };
+    return guardar(`Visita de mantenimiento en ${c.nombre} el ${fecha} (${nombreDe(D, pil)})`, { cliente: c.nombre, fecha, piletero: nombreDe(D, pil), valor: abono ? "incluida en el abono" : plata(c.valor_visita), nota: row.nota, productos: row.productos, tareas: row.tareas, programada: !!v }, async () => {
+      const r = await sb.from("realizadas").insert(row).select("id").single(); if (r.error) throw new Error(r.error.message); return { id: r.data.id };
+    });
+  }
+
+  if (nombre === "desmarcar_visita") {
+    const cid = prueba ? a?.cliente_id : exigirId(a?.cliente_id, "cliente_id"), fecha = a?.fecha;
+    if (!okFecha(fecha)) throw new Error("fecha tiene que ser AAAA-MM-DD");
+    const r = D.realizadas.find((x) => x.cliente_id === cid && x.fecha === fecha);
+    if (!r) throw new Error("No hay visita registrada ese día para ese cliente.");
+    if (r.pago_id) throw new Error("Esa visita ya se rindió a la empresa: corregila desde la app.");
+    return guardar(`Desmarcar la visita de ${cliDe(D, cid)?.nombre} del ${fecha}`, { cliente: cliDe(D, cid)?.nombre, fecha, nota_que_se_borra: r.nota }, async () => {
+      const x = await sb.from("realizadas").delete().eq("id", r.id).is("pago_id", null); if (x.error) throw new Error(x.error.message);
+    });
+  }
+
+  if (nombre === "crear_trabajo" || nombre === "editar_trabajo") {
+    const viejo = nombre === "editar_trabajo" ? D.trabajos.find((t) => t.id === (prueba ? a?.trabajo_id : exigirId(a?.trabajo_id, "trabajo_id"))) : null;
+    if (nombre === "editar_trabajo" && !viejo) throw new Error("No encontré ese trabajo. Usá la herramienta trabajos.");
+    if (viejo?.estado === "cancelado") throw new Error("Ese trabajo está cancelado.");
+    const tipos = ["limpieza", "pintura", "reparacion", "instalacion", "otro"];
+    const base = viejo || {};
+    const cid = a?.cliente_id !== undefined ? (a.cliente_id || null) : (base.cliente_id ?? null);
+    if (cid && !cliDe(D, cid)) throw new Error("No encontré ese cliente.");
+    const f: any = {
+      tipo: a?.tipo !== undefined ? (tipos.includes(a.tipo) ? a.tipo : "otro") : (base.tipo || "otro"),
+      titulo: a?.titulo !== undefined ? (a.titulo || null) : (base.titulo ?? null),
+      cliente_id: cid, nombre: cid ? null : (a?.nombre ?? base.nombre ?? null), direccion: cid ? null : (a?.direccion ?? base.direccion ?? null),
+      fecha: a?.fecha ?? base.fecha, hora: a?.hora !== undefined ? (a.hora || null) : (base.hora ?? null),
+      dias: Math.round(+(a?.dias ?? base.dias ?? 1)), presupuesto: plata(a?.facturacion ?? base.presupuesto ?? 0),
+      notas: a?.notas !== undefined ? (a.notas || null) : (base.notas ?? null),
+      responsable_id: a?.responsable_id ?? base.responsable_id ?? actor, resp_pago: plata(a?.pago_responsable ?? base.resp_pago ?? 0),
+    };
+    const pct = a?.porcentaje_empresa !== undefined ? +a.porcentaje_empresa : (viejo && +viejo.presupuesto ? +viejo.empresa / +viejo.presupuesto * 100 : 20);
+    if (!(pct >= 0 && pct <= 100)) throw new Error("porcentaje_empresa tiene que estar entre 0 y 100");
+    f.empresa = Math.round(f.presupuesto * pct / 100); f.reparto = "monto";
+    const eq = Array.isArray(a?.empleados) ? a.empleados.map((e: any) => ({ id: String(e.id), pago: plata(e.pago) })) : (base.equipo || []);
+    for (const e of [...eq, { id: f.responsable_id }]) if (e.id && !D.perfiles.some((p) => p.id === e.id)) throw new Error("Hay una persona que no existe en el equipo. Usá la herramienta equipo para ver los ids.");
+    f.equipo = eq; f.piletero_id = eq[0]?.id || null; f.pago = eq.reduce((t: number, e: any) => t + e.pago, 0);
+    if (!okFecha(f.fecha)) throw new Error("Falta la fecha de inicio (AAAA-MM-DD)");
+    if (!eq.length) throw new Error("Falta al menos un empleado que haga el trabajo (empleados: [{id, pago}])");
+    if (!cid && !f.nombre && !f.direccion) throw new Error("Falta el cliente (cliente_id) o el nombre/dirección del lugar");
+    if (f.dias < 1 || f.dias > 60) throw new Error("dias tiene que ser de 1 a 60");
+    if (f.empresa + f.resp_pago + f.pago > f.presupuesto) throw new Error(`Los pagos (${f.empresa + f.resp_pago + f.pago}) se pasan de la facturación (${f.presupuesto}).`);
+    const lugar = cliDe(D, cid)?.nombre || f.nombre || f.direccion;
+    const detalle = { trabajo: f.titulo || f.tipo, lugar, fecha: f.fecha, hora: f.hora, dias: f.dias, facturacion: f.presupuesto, empresa: `${f.empresa} (${Math.round(pct * 10) / 10}%)`, responsable: `${nombreDe(D, f.responsable_id)}: ${f.resp_pago}`, empleados: eq.map((e: any) => `${nombreDe(D, e.id)}: ${e.pago}`), materiales: f.presupuesto - f.empresa - f.resp_pago - f.pago, notas: f.notas, estado: viejo?.estado || "programado" };
+    if (viejo) return guardar(`Editar el trabajo "${f.titulo || f.tipo}" en ${lugar}`, detalle, async () => { const r = await sb.from("trabajos").update(f).eq("id", viejo.id); if (r.error) throw new Error(r.error.message); });
+    return guardar(`Nuevo trabajo "${f.titulo || f.tipo}" en ${lugar} desde el ${f.fecha}`, detalle, async () => {
+      const r = await sb.from("trabajos").insert({ ...f, creado_por: actor }).select("id").single(); if (r.error) throw new Error(r.error.message); return { id: r.data.id };
+    });
+  }
+
+  if (nombre === "estado_trabajo") {
+    const t = D.trabajos.find((x) => x.id === (prueba ? a?.trabajo_id : exigirId(a?.trabajo_id, "trabajo_id")));
+    if (!t) throw new Error("No encontré ese trabajo.");
+    const acc = a?.accion, nom = `"${t.titulo || t.tipo}" (${cliDe(D, t.cliente_id)?.nombre || t.nombre || t.direccion})`;
+    let f: any, titulo: string;
+    if (acc === "terminar") { if (t.estado !== "programado") throw new Error("El trabajo ya está " + t.estado); f = { estado: "terminado", terminado: new Date().toISOString() }; titulo = `Trabajo ${nom} terminado`; }
+    else if (acc === "pagar") { if (t.estado !== "terminado") throw new Error("Solo se paga un trabajo terminado (este está " + t.estado + ")"); f = { estado: "pagado", pagado: new Date().toISOString() }; titulo = `Pagado a los que trabajaron en ${nom}: $${plata(t.resp_pago) + (t.equipo || []).reduce((s: number, e: any) => s + plata(e.pago), 0)}`; }
+    else if (acc === "cobrado" || acc === "no_cobrado") { f = { cobrado: acc === "cobrado" }; titulo = `Trabajo ${nom} ${acc === "cobrado" ? "cobrado al cliente" : "marcado como NO cobrado"}`; }
+    else if (acc === "cancelar") { if (t.estado !== "programado") throw new Error("Solo se cancela un trabajo programado"); f = { estado: "cancelado" }; titulo = `Trabajo ${nom} cancelado`; }
+    else throw new Error("accion tiene que ser terminar, pagar, cobrado, no_cobrado o cancelar");
+    return guardar(titulo, { trabajo: nom, estado_actual: t.estado, cambio: f }, async () => { const r = await sb.from("trabajos").update(f).eq("id", t.id); if (r.error) throw new Error(r.error.message); });
+  }
+
+  if (nombre === "confirmar_pedido") {
+    const p = D.pedidos.find((x) => x.id === (prueba ? a?.pedido_id : exigirId(a?.pedido_id, "pedido_id")));
+    if (!p) throw new Error("No encontré ese pedido. Usá la herramienta pedidos.");
+    if (p.estado !== "nuevo") throw new Error("Ese pedido ya está " + p.estado + ". La entrega se registra desde la app (para elegir qué sale de Farina y qué del stock).");
+    if (a?.entrega && !okFecha(a.entrega)) throw new Error("entrega tiene que ser AAAA-MM-DD");
+    if (a?.lleva_id && !D.perfiles.some((x) => x.id === a.lleva_id)) throw new Error("La persona que lo lleva no existe en el equipo.");
+    const f: any = { estado: "confirmado", atendido_por: actor, actualizado: new Date().toISOString() };
+    if (a?.entrega) f.entrega = a.entrega; if (a?.lleva_id) f.lleva_id = a.lleva_id;
+    return guardar(`Pedido de ${cliDe(D, p.cliente_id)?.nombre} confirmado ($${plata(p.total)})`, { cliente: cliDe(D, p.cliente_id)?.nombre, productos: (p.items || []).map((i: any) => `${i.n} × ${i.nombre}`), total: plata(p.total), entrega: a?.entrega || null, lo_lleva: a?.lleva_id ? nombreDe(D, a.lleva_id) : null }, async () => {
+      const r = await sb.from("pedidos").update(f).eq("id", p.id).eq("estado", "nuevo"); if (r.error) throw new Error(r.error.message);
+    });
+  }
+  throw new Error("Herramienta desconocida: " + nombre);
+}
+
 // ───────────── Herramientas MCP ─────────────
 const fechaProp = { type: "string", description: "Fecha AAAA-MM-DD" };
 const TOOLS = [
@@ -230,10 +359,20 @@ const TOOLS = [
   { name: "visitas_realizadas", description: "Visitas realizadas en un período (por defecto, los últimos 14 días), con tareas del checklist, productos usados y notas. Se puede filtrar por cliente_id.", inputSchema: { type: "object", properties: { desde: fechaProp, hasta: fechaProp, cliente_id: { type: "string" } } } },
   { name: "pagos_y_cobros", description: "Ventas sin cobrar, cobros del período, pagos de los pileteros a la empresa, abonos de edificios y trabajos.", inputSchema: { type: "object", properties: { desde: fechaProp, hasta: fechaProp } } },
   { name: "mensajes_recientes", description: "Lo que ya se dejó en Tu Secretario en los últimos días (para no repetir avisos).", inputSchema: { type: "object", properties: { dias: { type: "integer", default: 7 } } } },
-  { name: "dejar_mensaje", description: "Deja un mensaje en la sección 'Tu Secretario' de la app. tipo: reporte, alerta, sugerencia o borrador. Los borradores dirigidos a un cliente llevan cliente_id y canal; nunca se envían solos: Nico los aprueba desde la app.", inputSchema: { type: "object", required: ["titulo", "texto", "tipo"], properties: { titulo: { type: "string", maxLength: 200 }, texto: { type: "string", maxLength: 8000 }, tipo: { type: "string", enum: ["reporte", "alerta", "sugerencia", "borrador"] }, agente: { type: "string", description: "Nombre del agente, ej. 'Parte diario'" }, cliente_id: { type: "string" }, canal: { type: "string", enum: ["whatsapp", "mail"] } } } },
+  { name: "dejar_mensaje", description: "Deja un mensaje en la sección 'Tu Secretario' de la app. tipo: reporte, alerta, sugerencia o borrador. Los borradores dirigidos a un cliente llevan cliente_id y canal; nunca se envían solos: Nico los aprueba desde la app.", inputSchema: { type: "object", required: ["titulo", "texto", "tipo"], properties: { titulo: { type: "string", maxLength: 200 }, texto: { type: "string", maxLength: 8000 }, tipo: { type: "string", enum: ["reporte", "alerta", "sugerencia", "borrador"] }, agente: { type: "string", description: "Nombre del agente, ej. 'Parte diario'" }, cliente_id: { type: "string" }, canal: { type: "string", enum: ["whatsapp", "mail"] } } } },  { name: "equipo", description: "Personas del equipo (pileteros y coordinadores) con su id, para asignar visitas y trabajos.", inputSchema: { type: "object", properties: {} } },
+  { name: "trabajos", description: "Trabajos (limpiezas, pinturas, reparaciones, instalaciones) con su id, estado, montos y quién lo hace. Por defecto, de 30 días atrás a 60 adelante.", inputSchema: { type: "object", properties: { desde: fechaProp, hasta: fechaProp, estado: { type: "string", enum: ["programado", "terminado", "pagado", "cancelado"] } } } },
+  { name: "pedidos", description: "Pedidos de productos con su id (por defecto los nuevos y confirmados).", inputSchema: { type: "object", properties: { estado: { type: "string", enum: ["nuevo", "confirmado", "entregado", "cancelado"] } } } },
+  { name: "registrar_visita", description: "ESCRIBE. Registra una visita de mantenimiento hecha (la marca como realizada). Sin confirmar=true solo devuelve la vista previa. Buscá el cliente_id con la herramienta clientes.", inputSchema: { type: "object", required: ["cliente_id"], properties: { cliente_id: { type: "string" }, fecha: { type: "string", description: "AAAA-MM-DD, por defecto hoy" }, piletero_id: { type: "string", description: "Por defecto, el piletero del cliente" }, nota: { type: "string" }, productos: { type: "string", description: "Productos usados, en texto" }, tareas: { type: "array", items: { type: "string" } }, confirmar: { type: "boolean", description: "true solo después de que el usuario confirmó la vista previa" } } } },
+  { name: "desmarcar_visita", description: "ESCRIBE. Borra una visita registrada por error (si no se rindió). Pide confirmación.", inputSchema: { type: "object", required: ["cliente_id", "fecha"], properties: { cliente_id: { type: "string" }, fecha: fechaProp, confirmar: { type: "boolean", description: "true solo después de que el usuario confirmó la vista previa" } } } },
+  { name: "crear_trabajo", description: "ESCRIBE. Programa un trabajo nuevo y avisa al equipo. La empresa se queda porcentaje_empresa (20 por defecto) de la facturación; el responsable y cada empleado cobran un monto fijo; lo que sobra es para materiales. Pide confirmación.", inputSchema: { type: "object", required: ["fecha", "facturacion", "empleados"], properties: { tipo: { type: "string", enum: ["limpieza", "pintura", "reparacion", "instalacion", "otro"] }, titulo: { type: "string" }, cliente_id: { type: "string" }, nombre: { type: "string", description: "Lugar, si no es un cliente cargado" }, direccion: { type: "string" }, fecha: fechaProp, hora: { type: "string", description: "HH:MM" }, dias: { type: "integer", default: 1 }, facturacion: { type: "number" }, porcentaje_empresa: { type: "number", default: 20 }, responsable_id: { type: "string" }, pago_responsable: { type: "number" }, empleados: { type: "array", items: { type: "object", required: ["id", "pago"], properties: { id: { type: "string" }, pago: { type: "number" } } } }, notas: { type: "string" }, confirmar: { type: "boolean", description: "true solo después de que el usuario confirmó la vista previa" } } } },
+  { name: "editar_trabajo", description: "ESCRIBE. Corrige un trabajo existente (cualquier estado menos cancelado): solo se cambian los campos que mandes. Pide confirmación.", inputSchema: { type: "object", required: ["trabajo_id"], properties: { trabajo_id: { type: "string" }, tipo: { type: "string" }, titulo: { type: "string" }, cliente_id: { type: "string" }, nombre: { type: "string" }, direccion: { type: "string" }, fecha: fechaProp, hora: { type: "string" }, dias: { type: "integer" }, facturacion: { type: "number" }, porcentaje_empresa: { type: "number" }, responsable_id: { type: "string" }, pago_responsable: { type: "number" }, empleados: { type: "array", items: { type: "object", properties: { id: { type: "string" }, pago: { type: "number" } } } }, notas: { type: "string" }, confirmar: { type: "boolean", description: "true solo después de que el usuario confirmó la vista previa" } } } },
+  { name: "estado_trabajo", description: "ESCRIBE. Cambia el estado de un trabajo: terminar, pagar (a los que trabajaron), cobrado / no_cobrado (al cliente) o cancelar. Pide confirmación.", inputSchema: { type: "object", required: ["trabajo_id", "accion"], properties: { trabajo_id: { type: "string" }, accion: { type: "string", enum: ["terminar", "pagar", "cobrado", "no_cobrado", "cancelar"] }, confirmar: { type: "boolean", description: "true solo después de que el usuario confirmó la vista previa" } } } },
+  { name: "confirmar_pedido", description: "ESCRIBE. Confirma un pedido nuevo, con fecha de entrega y quién lo lleva (opcionales). La entrega se registra desde la app. Pide confirmación.", inputSchema: { type: "object", required: ["pedido_id"], properties: { pedido_id: { type: "string" }, entrega: fechaProp, lleva_id: { type: "string" }, confirmar: { type: "boolean", description: "true solo después de que el usuario confirmó la vista previa" } } } },
+
 ];
 
-async function llamar(nombre: string, a: any, prueba: boolean) {
+async function llamar(nombre: string, a: any, prueba: boolean, actor: string | null) {
+  if (ESCRIBE.has(nombre)) return escribir(nombre, a, prueba, actor);
   if (nombre === "dejar_mensaje") {
     const tipo = ["reporte", "alerta", "sugerencia", "borrador"].includes(a?.tipo) ? a.tipo : "reporte";
     if (!a?.titulo || !a?.texto) throw new Error("Faltan titulo o texto");
@@ -256,23 +395,26 @@ async function llamar(nombre: string, a: any, prueba: boolean) {
     case "clientes": return clientes(D, a);
     case "visitas_realizadas": return visitasRealizadas(D, a);
     case "pagos_y_cobros": return pagosYCobros(D, a);
+    case "equipo": return equipo(D);
+    case "trabajos": return listaTrabajos(D, a);
+    case "pedidos": return listaPedidos(D, a);
   }
   throw new Error("Herramienta desconocida: " + nombre);
 }
 
 // ───────────── Protocolo MCP (HTTP, JSON-RPC) ─────────────
 const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { "content-type": "application/json", "access-control-allow-origin": "*" } });
-async function responder(m: any, prueba: boolean) {
+async function responder(m: any, prueba: boolean, actor: string | null) {
   const ok = (result: unknown) => ({ jsonrpc: "2.0", id: m.id, result });
   const err = (code: number, message: string) => ({ jsonrpc: "2.0", id: m.id, error: { code, message } });
   switch (m.method) {
     case "initialize":
-      return ok({ protocolVersion: m.params?.protocolVersion || "2025-06-18", capabilities: { tools: { listChanged: false } }, serverInfo: { name: prueba ? "jch-secretario-prueba" : "jch-secretario", version: "1.0.0" },
-        instructions: (prueba ? "MODO PRUEBA: todos los datos son inventados. " : "") + "Datos de José Carrizo e Hijos (mantenimiento de piletas, Mar del Plata). Solo lectura, salvo dejar_mensaje, que escribe en la sección Tu Secretario de la app. Montos en pesos argentinos." });
+      return ok({ protocolVersion: m.params?.protocolVersion || "2025-06-18", capabilities: { tools: { listChanged: false } }, serverInfo: { name: prueba ? "jch-secretario-prueba" : "jch-secretario", version: "1.1.0" },
+        instructions: (prueba ? "MODO PRUEBA: todos los datos son inventados. " : "") + "Datos de José Carrizo e Hijos (mantenimiento de piletas, Mar del Plata). Montos en pesos argentinos. Las herramientas marcadas ESCRIBE cambian datos de la app: primero llamalas sin confirmar para obtener la vista previa, leésela al usuario y recién con su sí llamalas de nuevo con confirmar: true. Si hay más de un cliente o trabajo que coincide con lo que dijo, preguntá cuál antes de seguir. Nunca inventes ids: buscalos con clientes, equipo, trabajos o pedidos." });
     case "ping": return ok({});
     case "tools/list": return ok({ tools: TOOLS });
     case "tools/call": {
-      try { const r = await llamar(m.params?.name, m.params?.arguments || {}, prueba); return ok({ content: [{ type: "text", text: JSON.stringify(r, null, 1) }] }); }
+      try { const r = await llamar(m.params?.name, m.params?.arguments || {}, prueba, actor); return ok({ content: [{ type: "text", text: JSON.stringify(r, null, 1) }] }); }
       catch (e: any) { return ok({ content: [{ type: "text", text: "Error: " + e.message }], isError: true }); }
     }
     case "resources/list": return ok({ resources: [] });
@@ -284,7 +426,7 @@ async function responder(m: any, prueba: boolean) {
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "POST, GET, OPTIONS" } });
   const clave = new URL(req.url).pathname.split("/").filter(Boolean).pop() || "";
-  const cfg = await sb.from("secretario_config").select("clave,clave_prueba,activo").eq("id", 1).maybeSingle();
+  const cfg = await sb.from("secretario_config").select("clave,clave_prueba,activo,actor_id").eq("id", 1).maybeSingle();
   const c = cfg.data;
   if (!c || !c.activo || clave.length < 40 || (clave !== c.clave && clave !== c.clave_prueba)) return new Response("No encontrado", { status: 404 });
   const prueba = clave === c.clave_prueba;
@@ -294,7 +436,7 @@ Deno.serve(async (req) => {
   try { body = await req.json(); } catch { return json({ jsonrpc: "2.0", id: null, error: { code: -32700, message: "JSON inválido" } }, 400); }
   const lista = Array.isArray(body) ? body : [body];
   const res = [];
-  for (const m of lista) if (m && m.id !== undefined && m.id !== null) res.push(await responder(m, prueba));
+  for (const m of lista) if (m && m.id !== undefined && m.id !== null) res.push(await responder(m, prueba, c.actor_id || null));
   if (!res.length) return new Response(null, { status: 202 });
   return json(Array.isArray(body) ? res : res[0]);
 });
