@@ -1,5 +1,6 @@
 // Partes automáticos del Secretario (José Carrizo e Hijos).
 // - Semanal: pg_cron los lunes 8:00 → queda en Tu Secretario (coordinación y administración).
+// - Cierre de semana ({"tipo":"cierre_semana"}): sábados 18:00 → mensaje del Secretario al chat del equipo, sin plata ({"aviso": false} = sin notificación).
 // - Mensual ({"tipo":"mensual"}): pg_cron el día 1 a las 8:00 → cierre del mes anterior en Tu Secretario
 //   (completo, con plata) y además en el chat del equipo como mensaje del Secretario, con una tarjeta SIN montos.
 // Se autentica con el header x-cron = secretario_config.clave_cron.
@@ -95,6 +96,34 @@ async function mensual(key: string, actor: string | null, mesPedido?: string) {
   return { titulo: `Cierre de ${nombreMes} ${m.slice(0, 4)}`, agente: "Cierre mensual", texto, tarjeta, uso, equipo };
 }
 
+// Cierre de semana para el grupo (sábados): sin plata, con saludo de fin de semana y agradecimiento a administración.
+async function cierreSemana(key: string, actor: string | null) {
+  const hoy = dia(new Date()), lunes = mas(hoy, -((new Date(hoy + "T12:00:00Z").getUTCDay() + 6) % 7));
+  const [sem, agenda, trabajos, adm] = await Promise.all([
+    herramienta("metricas", { desde: lunes, hasta: hoy }, actor), herramienta("agenda", { dias_atras: 0, dias_adelante: 7 }, actor),
+    herramienta("trabajos", { desde: lunes, hasta: mas(hoy, 14) }, actor),
+    sb.from("perfiles").select("nombre").eq("rol", "administrador").eq("activo", true).order("nombre").limit(1).maybeSingle().then((r) => r.data?.nombre || null),
+  ]);
+  const pp = porPiletero(sem), vis = sem?.visitas_realizadas?.total || 0, nuevos = sem?.clientes?.nuevos_en_el_periodo || [];
+  const tl = Array.isArray(trabajos) ? trabajos : [], hechos = tl.filter((t: any) => ["terminado", "pagado"].includes(t.estado) && t.fecha >= lunes && t.fecha <= hoy), vienen = tl.filter((t: any) => t.estado === "programado" && t.fecha > hoy);
+  const unidades = Object.values(sem?.consumo_de_productos || {}).reduce((t: number, n: any) => t + (+n || 0), 0);
+  const prox = (agenda?.lo_que_viene || []).filter((d: any) => d.fecha > hoy).reduce((t: number, d: any) => t + (+d.visitas || 0), 0);
+  const datos = { semana: `${dm(lunes)} al ${dm(hoy)}`, visitas: vis, por_piletero: pp, trabajos_terminados: hechos.map((t: any) => `${t.titulo || t.tipo} · ${t.cliente || ""}`), clientes_nuevos: nuevos, productos_entregados: unidades, visitas_semana_que_viene: prox, trabajos_que_vienen: vienen.slice(0, 4).map((t: any) => `${t.titulo || t.tipo} · ${t.cliente || ""} (${dm(t.fecha)})`), preparo_el_reporte: adm };
+  const { texto, uso } = await claude(key, "Sos el Secretario virtual de José Carrizo e Hijos (mantenimiento de piletas, Mar del Plata). Escribís en el chat grupal del equipo (pileteros, coordinación y administración). Tono cálido, rioplatense, motivador y breve. NUNCA menciones plata, montos, facturación, cobros ni deudas. Usá solo los datos que te pasan.",
+    `Escribí el mensaje de cierre de semana para el grupo, de 4 a 6 líneas cortas con 2 a 4 emojis, sin títulos ni negritas:\n- Arrancá deseando buen fin de semana.\n- Contá lo que se logró: visitas, quién hizo más visitas (felicitalo por nombre), trabajos terminados y clientes nuevos si hay.\n- Una línea de lo que se viene la semana próxima.\n- ${adm ? `Cerrá agradeciendo a ${adm}, que preparó este reporte desde administración, y al equipo por el laburo.` : "Cerrá agradeciendo al equipo por el laburo."}\n\nDatos:\n${JSON.stringify(datos)}`);
+  const tarjeta = {
+    titulo: "Cierre de semana", subtitulo: `Del ${dm(lunes)} al ${dm(hoy)} · ¡Buen finde! 🌞`,
+    kpis: [{ t: "Visitas", v: vis }, { t: "Trabajos terminados", v: hechos.length }, { t: "Clientes nuevos", v: nuevos.length }, { t: "Productos entregados", v: unidades }],
+    barras: pp.length ? [{ titulo: "Visitas por piletero", items: pp }] : [],
+    listas: [
+      ...(pp.length ? [{ titulo: "Destacado de la semana", items: [`🏆 ${pp[0].t}: ${pp[0].v} visitas`] }] : []),
+      ...(prox || vienen.length ? [{ titulo: "La semana que viene", items: [...(prox ? [`${prox} visitas programadas`] : []), ...vienen.slice(0, 3).map((t: any) => `${t.titulo || t.tipo} · ${t.cliente || ""} (${dm(t.fecha)})`)] }] : []),
+      ...(adm ? [{ titulo: "Reporte preparado por", items: [`${adm} · Administración 🙌`] }] : []),
+    ],
+  };
+  return { texto: texto.slice(0, 1900), tarjeta, uso };
+}
+
 Deno.serve(async (req) => {
   if (req.method !== "POST") return new Response(null, { status: 405 });
   const cfg = await sb.from("secretario_config").select("clave_cron,actor_id").eq("id", 1).maybeSingle();
@@ -103,6 +132,15 @@ Deno.serve(async (req) => {
   if (!key) return new Response("Falta ANTHROPIC_API_KEY", { status: 503 });
   const body = await req.json().catch(() => ({})), prueba = body?.prueba === true;
   try {
+    if (body?.tipo === "cierre_semana") {
+      const conf = await sb.from("secretario_config").select("cierre_semana_grupo").eq("id", 1).maybeSingle();
+      if (conf.data?.cierre_semana_grupo === false && !body?.forzar) return new Response(JSON.stringify({ ok: true, salteado: "cierre_semana_grupo apagado" }), { headers: { "content-type": "application/json" } });
+      const cs = await cierreSemana(key, cfg.data.actor_id);
+      const c = await sb.from("chat_equipo").insert({ autor_id: null, bot: "secretario", texto: cs.texto, tarjeta: cs.tarjeta }).select("id").single();
+      if (c.error) throw new Error(c.error.message);
+      if (body?.aviso !== false) await sb.rpc("avisar_equipo", { p_titulo: "🌞 El Secretario: cierre de la semana", p_cuerpo: cs.texto, p_url: "index.html#equipo=1" });
+      return new Response(JSON.stringify({ ok: true, chat: c.data.id, uso: cs.uso }), { headers: { "content-type": "application/json" } });
+    }
     const p = body?.tipo === "mensual" ? await mensual(key, cfg.data.actor_id, body?.mes) : await semanal(key, cfg.data.actor_id);
     const ins = await sb.from("secretario_mensajes").insert({ titulo: p.titulo, texto: p.texto, tipo: "reporte", agente: p.agente, prueba, datos: { tarjeta: p.tarjeta } }).select("id").single();
     if (ins.error) throw new Error(ins.error.message);

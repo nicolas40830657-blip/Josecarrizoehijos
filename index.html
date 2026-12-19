@@ -481,6 +481,12 @@ body.enEq #eqBtn .nb{display:none}
 .bub.me{align-self:flex-end;background:var(--navy);color:#fff;border-radius:18px 18px 6px 18px}
 .bub small{display:block;font-size:11px;opacity:.65;margin-top:4px}
 .bub img{display:block;max-width:100%;max-height:260px;border-radius:12px;margin-bottom:6px}
+.rxs{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.rx{border:1px solid #0b25451f;background:#ffffffcc;border-radius:999px;padding:2px 8px;font-size:13px;line-height:20px;color:var(--ink)}
+.rx.mio{background:#1F63E81a;border-color:#1F63E8;color:#0B2545;font-weight:600}
+.rx.add{opacity:.55;padding:2px 6px}.bub.me .rx{background:#ffffff26;color:#fff;border-color:#ffffff55}.bub.me .rx.mio{background:#ffffff40}
+.rxPick{display:flex;gap:2px;margin-top:6px;background:#fff;border-radius:999px;padding:4px 6px;box-shadow:0 6px 20px #0b254526;width:max-content}
+.rxPick button{border:0;background:none;font-size:24px;padding:2px 5px;border-radius:50%}.rxPick button:active{transform:scale(1.25)}
 .eqBot{max-width:94%}.eqBot .bub{width:100%}.bub img.tarjetaImg{max-height:none;width:100%;border-radius:14px;cursor:pointer}
 .cbar{display:flex;gap:8px;align-items:flex-end}
 .cbar textarea{margin:0;flex:1;resize:none;border-radius:22px}
@@ -1137,6 +1143,7 @@ async function cargarEq() {
   const nuevos = eqVistos ? x.data.filter(m => !eqVistos.has(m.id) && m.autor_id !== S.me?.id) : [];
   eqVistos = new Set(x.data.map(m => m.id));
   S.eq = x.data.reverse();
+  if (S.eq.length) { const rx = await sb.from('chat_reacciones').select('mensaje_id,usuario_id,emoji').in('mensaje_id', S.eq.map(m => m.id)); if (!rx.error) S.eqR = rx.data || []; }
   const abierto = !$('#eqV').hidden;
   if (nuevos.length) {
     const mia = nuevos.find(m => (m.menciones || []).includes(S.me.id));
@@ -1151,6 +1158,14 @@ function textoEq(t) {
   const nombres = new Set(S.p.map(p => alias(p).toLowerCase()).concat('todos'));
   return esc(t || '').replace(/@([\wáéíóúñü]+)/gi, (a, n) => nombres.has(n.toLowerCase()) ? `<b class="men">@${n}</b>` : a);
 }
+const EMO = ['❤️', '👍', '👏', '🔥', '😂', '🙌'];
+function reacHTML(m) {
+  const l = (S.eqR || []).filter(r => r.mensaje_id === m.id), g = {};
+  for (const r of l) (g[r.emoji] ??= []).push(r.usuario_id);
+  const quien = ids => ids.map(id => alias(P(id) || { nombre: '?' })).join(', ');
+  return `<div class="rxs">${Object.entries(g).map(([e, ids]) => `<button class="rx ${ids.includes(S.me?.id) ? 'mio' : ''}" data-a="eqReac" data-id="${m.id}|${e}" title="${esc(quien(ids))}">${e} ${ids.length}</button>`).join('')}<button class="rx add" data-a="eqReacMenu" data-id="${m.id}" aria-label="Reaccionar">＋🙂</button></div>` +
+    (S.eqPick === m.id ? `<div class="rxPick">${EMO.map(e => `<button data-a="eqReac" data-id="${m.id}|${e}">${e}</button>`).join('')}</div>` : '');
+}
 function renderEq() {
   const el = $('#eqMsgs'), abajo = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
   let dia = '';
@@ -1158,8 +1173,8 @@ function renderEq() {
     const d = new Date(m.creado), dd = d.toDateString(), yo = !m.bot && m.autor_id === S.me?.id, p = m.bot ? { nombre: 'Secretario' } : (P(m.autor_id) || { nombre: '?' });
     const sep = dd !== dia ? (dia = dd, `<div class="eqDia">${dd === new Date().toDateString() ? 'Hoy' : dd === new Date(Date.now() - 864e5).toDateString() ? 'Ayer' : d.toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' })}</div>`) : '';
     const meMenc = (m.menciones || []).includes(S.me?.id);
-    if (m.bot) return sep + `<div class="eqFila eqBot"><span class="eqAvt" style="background:linear-gradient(145deg,#1F63E8,#0B2545)">✨</span><div class="bub"><b class="eqAut" style="color:#1F63E8">Secretario</b>${m.tarjeta ? `<img class="tarjetaImg" src="${tarjetaURL(m.tarjeta)}" alt="${esc(m.tarjeta.titulo || 'Resumen')}" data-a="tarjComp" data-id="eq|${m.id}">` : ''}${textoEq(m.texto)}${m.tarjeta ? `<button class="btn sm sec" data-a="tarjComp" data-id="eq|${m.id}" style="margin-top:6px">📤 Compartir imagen</button>` : ''}<small>${d.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })}</small></div></div>`;
-    return sep + `<div class="eqFila ${yo ? 'yo' : ''}">${yo ? '' : `<span class="eqAvt" style="background:${col(m.autor_id)}">${esc(alias(p)[0].toUpperCase())}</span>`}<div class="bub ${yo ? 'me' : ''} ${meMenc ? 'mencion' : ''}">${yo ? '' : `<b class="eqAut" style="color:${col(m.autor_id)}">${esc(alias(p))}</b>`}${m.foto ? `<img src="${esc(m.foto)}" alt="Foto" data-a="verFotoEq" data-src="${esc(m.foto)}">` : ''}${textoEq(m.texto)}<small>${d.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })}</small></div></div>`;
+    if (m.bot) return sep + `<div class="eqFila eqBot"><span class="eqAvt" style="background:linear-gradient(145deg,#1F63E8,#0B2545)">✨</span><div class="bub"><b class="eqAut" style="color:#1F63E8">Secretario</b>${m.tarjeta ? `<img class="tarjetaImg" src="${tarjetaURL(m.tarjeta)}" alt="${esc(m.tarjeta.titulo || 'Resumen')}" data-a="tarjComp" data-id="eq|${m.id}">` : ''}${textoEq(m.texto)}${m.tarjeta ? `<button class="btn sm sec" data-a="tarjComp" data-id="eq|${m.id}" style="margin-top:6px">📤 Compartir imagen</button>` : ''}${reacHTML(m)}<small>${d.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })}</small></div></div>`;
+    return sep + `<div class="eqFila ${yo ? 'yo' : ''}">${yo ? '' : `<span class="eqAvt" style="background:${col(m.autor_id)}">${esc(alias(p)[0].toUpperCase())}</span>`}<div class="bub ${yo ? 'me' : ''} ${meMenc ? 'mencion' : ''}">${yo ? '' : `<b class="eqAut" style="color:${col(m.autor_id)}">${esc(alias(p))}</b>`}${m.foto ? `<img src="${esc(m.foto)}" alt="Foto" data-a="verFotoEq" data-src="${esc(m.foto)}">` : ''}${textoEq(m.texto)}${reacHTML(m)}<small>${d.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })}</small></div></div>`;
   }).join('') : '<p class="note" style="margin:auto">Todavía no hay mensajes. ¡Escribí el primero! Usá @ para avisarle a alguien (le llega una notificación).</p>');
   if (abajo || !el.dataset.listo) { el.scrollTop = el.scrollHeight; el.dataset.listo = 1; }
 }
@@ -2389,6 +2404,14 @@ async function act(e) {
     case 'eqMen': {
       const x = $('#eqTxt'), pos = x.selectionStart, antes = x.value.slice(0, pos).replace(/@([\wáéíóúñü]*)$/i, '@' + d.id + ' ');
       x.value = antes + x.value.slice(pos); x.focus(); x.setSelectionRange(antes.length, antes.length); $('#eqSug').innerHTML = ''; return;
+    }
+    case 'eqReacMenu': S.eqPick = S.eqPick === d.id ? null : d.id; return renderEq();
+    case 'eqReac': {
+      const [mid, e] = d.id.split('|'); S.eqR = S.eqR || []; S.eqPick = null;
+      const ya = S.eqR.find(r => r.mensaje_id === mid && r.usuario_id === S.me.id && r.emoji === e);
+      if (ya) { S.eqR = S.eqR.filter(r => r !== ya); renderEq(); if (sb) { const x = await sb.from('chat_reacciones').delete().match({ mensaje_id: mid, usuario_id: S.me.id, emoji: e }); if (x.error) toast(x.error.message); } }
+      else { S.eqR.push({ mensaje_id: mid, usuario_id: S.me.id, emoji: e }); son('plin'); renderEq(); if (sb) { const x = await sb.from('chat_reacciones').insert({ mensaje_id: mid, emoji: e }); if (x.error) toast(x.error.message); } }
+      return;
     }
     case 'verFotoEq': return sheet(`<img class="full" src="${esc(d.src)}" alt="Foto"><button class="btn sec" data-a="cerrar">Cerrar</button>`);
     case 'quitarFotoEq': eqFoto = null; $('#eqPrev').innerHTML = ''; return;
