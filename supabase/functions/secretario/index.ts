@@ -431,10 +431,12 @@ async function responder(m: any, prueba: boolean, actor: string | null) {
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "POST, GET, OPTIONS" } });
   const clave = new URL(req.url).pathname.split("/").filter(Boolean).pop() || "";
+  // Llamada interna del asistente de la app: actúa a nombre del usuario que habló (x-actor).
+  const interno = !!req.headers.get("x-secretario") && req.headers.get("x-secretario") === Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   const cfg = await sb.from("secretario_config").select("clave,clave_prueba,activo,actor_id").eq("id", 1).maybeSingle();
-  const c = cfg.data;
-  if (!c || !c.activo || clave.length < 40 || (clave !== c.clave && clave !== c.clave_prueba)) return new Response("No encontrado", { status: 404 });
-  const prueba = clave === c.clave_prueba;
+  const c: any = interno ? { actor_id: req.headers.get("x-actor") } : cfg.data;
+  if (!interno && (!c || !c.activo || clave.length < 40 || (clave !== c.clave && clave !== c.clave_prueba))) return new Response("No encontrado", { status: 404 });
+  const prueba = !interno && clave === c.clave_prueba;
   if (req.method === "GET") return new Response("Conector MCP de Tu Secretario" + (prueba ? " (modo prueba)" : "") + ". Usalo desde Claude como conector personalizado.", { status: 405, headers: { allow: "POST" } });
   if (req.method !== "POST") return new Response(null, { status: 405 });
   let body: any;

@@ -278,6 +278,35 @@ nav svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.75;s
 #mic.off{display:none}
 #mic svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
 #mic.on{background:#D72113;animation:pulse 1.2s infinite}
+#mic{background:linear-gradient(145deg,#1F63E8,#0B2545)}
+#asis{position:fixed;inset:0;z-index:1200;background:var(--g50);display:flex;flex-direction:column;transform:translateY(100%);transition:transform .32s cubic-bezier(.2,.7,.2,1);padding-top:env(safe-area-inset-top)}
+#asis.on{transform:none}
+body.asisOn #mic,body.asisOn #heard{display:none}
+.asTop{display:flex;align-items:center;gap:8px;padding:12px 14px;background:#fffffff2;-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border-bottom:1px solid var(--g200)}
+.asTop b{font-size:17px;font-weight:600;letter-spacing:-.3px}
+.asX{width:36px;height:36px;border-radius:50%;border:0;background:var(--g300);font-size:16px;color:var(--ink)}
+#asisL{flex:1;overflow-y:auto;padding:16px 14px 8px;display:flex;flex-direction:column;gap:8px;-webkit-overflow-scrolling:touch}
+.asM{max-width:84%;padding:10px 14px;border-radius:20px;font-size:15px;line-height:1.4;letter-spacing:-.2px;word-wrap:break-word}
+.asM.yo{align-self:flex-end;background:var(--navy);color:#fff;border-bottom-right-radius:6px}
+.asM.yo small{display:block;font-size:11px;opacity:.75;margin-bottom:2px}
+.asM.el{align-self:flex-start;background:#fff;color:var(--ink);border-bottom-left-radius:6px;box-shadow:0 1px 0 #0000000a}
+.asPens{display:flex;gap:4px;padding:14px 16px}.asPens i{width:7px;height:7px;border-radius:50%;background:var(--g400);animation:asP 1s infinite}.asPens i:nth-child(2){animation-delay:.15s}.asPens i:nth-child(3){animation-delay:.3s}
+@keyframes asP{50%{opacity:.25;transform:translateY(-3px)}}
+.asCard{align-self:flex-start;width:min(92%,420px);background:#fff;border-radius:18px;padding:12px 14px;border:1px solid var(--g200)}
+.asCard>b{display:block;font-size:15px;font-weight:600;margin-bottom:6px}
+.asCard.ok{border-color:#05a35755;background:#f2fbf6}.asCard.no{opacity:.55}
+.asDet div{display:flex;justify-content:space-between;gap:10px;font-size:13px;padding:3px 0;border-top:1px solid var(--g300)}
+.asDet span{color:var(--g600);text-transform:capitalize}.asDet b{font-weight:600;text-align:right}
+.asCard small{display:block;margin-top:8px;font-size:13px;font-weight:600}.asCard small.ok{color:var(--ok)}.asCard small.bad{color:#D72113}
+.asBtns{display:flex;gap:8px;margin-top:10px}.asBtns .btn{flex:1;margin:0}
+.asVacio{margin:auto 0;text-align:center;color:var(--g600);padding:20px 6px}.asVacio b{display:block;color:var(--ink);font-size:22px;font-weight:600;letter-spacing:-.4px;margin-bottom:6px}
+.asVacio .chip{display:block;margin:8px auto;max-width:340px;white-space:normal;text-align:left}
+.asBar{display:flex;align-items:flex-end;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:#fffffff2;-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border-top:1px solid var(--g200)}
+.asBar textarea{flex:1;min-height:44px;max-height:120px;resize:none;border-radius:22px;padding:11px 16px;font-size:16px;margin:0}
+.asB{width:44px;height:44px;border-radius:50%;border:0;display:grid;place-items:center;background:var(--g300);color:var(--ink);flex:none}
+.asB svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.asB.env{background:var(--navy);color:#fff}.asB.on{background:#D72113;color:#fff;animation:pulse 1.2s infinite}
+@media (min-width:900px){#asis{left:auto;width:420px;border-left:1px solid var(--g200);box-shadow:-20px 0 40px #0b25451a}}
 @keyframes pulse{50%{box-shadow:0 0 0 14px #d7211333}}
 #heard{position:fixed;right:84px;bottom:calc(136px + env(safe-area-inset-bottom));max-width:62%;background:#fffffff2;-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border:1px solid var(--g200);border-radius:18px;padding:10px 14px;font-size:14px;font-weight:600;letter-spacing:-.224px;z-index:700}
 #ruta{position:absolute;z-index:500;top:calc(env(safe-area-inset-top) + 60px);left:12px;right:12px;background:#fffffff2;-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border:1px solid var(--g200);border-radius:18px;padding:14px}
@@ -513,7 +542,7 @@ body.enEq #eqBtn .nb{display:none}
     <button data-t="inv"><svg viewBox="0 0 24 24"><path d="M21 8l-9-5-9 5v8l9 5 9-5V8zM3 8l9 5 9-5M12 13v8"/></svg>Inventario</button>
     <button data-t="perfil"><svg viewBox="0 0 24 24"><path d="M20 21v-1a5 5 0 00-5-5H9a5 5 0 00-5 5v1"/><circle cx="12" cy="8" r="4"/></svg>Mi perfil</button>
   </nav>
-  <button id="mic" class="off" aria-label="Asistente de voz"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg></button>
+  <button id="mic" class="off" aria-label="Asistente: tocá para abrir el chat, mantené apretado para hablar"><svg viewBox="0 0 24 24"><path d="M12 3l1.6 4.2L18 9l-4.4 1.8L12 15l-1.6-4.2L6 9l4.4-1.8z"/><path d="M18.5 14.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/><path d="M5 15l.6 1.4L7 17l-1.4.6L5 19l-.6-1.4L3 17l1.4-.6z"/></svg></button>
   <div id="heard" hidden></div>
 </div>
 
@@ -904,7 +933,7 @@ async function start(u, name) {
     }
     S.me = me;
   } else S.me = P(u);
-  $('#auth').hidden = true; $('#app').hidden = false;
+  $('#auth').hidden = true; $('#app').hidden = false; $('#mic').classList.remove('off');
   S.sel = ymd(new Date()); S.mes = S.sel.slice(0, 7); S.F = isGestor() ? null : S.me.id; initMap(); go('mapa'); renderAll(); pollU();
   try { if (localStorage.getItem('share') === '1') startShare(); } catch (e) {}
   cargarEq().catch(() => {});
@@ -924,7 +953,7 @@ function tourEquipo() {
     { el: 'nav [data-t=mapa]', pad: 4, radio: 22, antes: ir('mapa'), titulo: 'Mapa', texto: 'Tus clientes aparecen como pines. Tocá uno para ver su ficha, agendar o confirmar la visita.' },
     { el: '#avisosMap .avm', titulo: 'Mensajes y pedidos', texto: 'Cuando un cliente te escribe o te pide productos, aparece acá arriba. Tocalo y se abre el chat o el pedido.' },
     { el: '#gps', pad: 6, radio: 24, titulo: 'Compartir tu ubicación', texto: 'Activalo cuando salís a trabajar: así la empresa ve por dónde andás y puede coordinar mejor.' },
-    { el: '#mic:not(.off)', pad: 6, radio: 40, titulo: 'Asistente de voz', texto: 'Mantené apretado el micrófono y hablá. Ej: “Programá una visita con Familia Pérez el viernes a las 9”. Te muestra lo que va a hacer y vos confirmás.' },
+    { el: '#mic:not(.off)', pad: 6, radio: 40, titulo: 'Asistente ✨', texto: 'Tocalo para escribirle o mantenelo apretado para hablar. Ej: “Pasé por York, agua clara” o “Agendá a Laura el jueves a las 10”. Te muestra lo que va a hacer y vos confirmás.' },
     { el: '#cal', antes: ir('clientes'), titulo: 'Tu agenda', texto: 'Tocá un día para ver las visitas. Mantené apretado un día para programar una visita nueva.' },
     { el: ['#dayList .chk', '#dayList'], pad: 6, radio: 24, titulo: 'Confirmar la visita', texto: 'Cuando terminás una visita, tocá el ✓ que tiene a la derecha. Ahí cargás qué hiciste, los productos que usaste y las fotos (la de antes y la de cómo quedó). El cliente ve la foto en su app.' },
     { el: '#dayList .vis', titulo: 'Avisos del cliente', texto: 'Si el cliente te avisó que no vayas, que está de viaje o que la llave está con el vecino, lo ves en la visita de ese día.' },
@@ -1875,6 +1904,7 @@ function venta(tipo, id) {
   sheet(`<h2>Vender: ${esc(it.nombre)}</h2><p class="sub">${peso(it.precio)} cada uno</p>${tipo === 'p' && it.pack_cant ? `<p class="note">📦 Llevando ${it.pack_cant}: ${+it.pack_desc || 10}% de descuento en esas ${it.pack_cant} (se aplica solo).</p>` : ''}${tipo === 'k' ? `<p class="note">Al vender el kit se descuenta del stock: ${esc((it.items || []).map(i => ((S.pr.find(x => x.id === i.p) || {}).nombre || '?') + ' ×' + i.n).join(', '))} (por cada kit).</p>` : ''}<label>Cantidad<input id="vq" type="number" inputmode="numeric" min="1" value="1"></label><label>¿A qué cliente se lo vendés? (queda en su ficha)<select id="vcl">${optsCli(preAj, pre, 'Sin cliente')}</select></label>${todosCli('vcl', 'Sin cliente')}<label>¿De dónde sale?<select id="vor"><option value="stock">📦 De nuestro stock</option><option value="farina">🏪 De Farina (consignación)</option></select></label><label>¿Se cobró?<select id="vco"><option value="si">Sí, cobrada</option><option value="no">No, queda pendiente</option></select></label><button class="btn" data-a="okVenta" data-id="${id}" data-tipo="${tipo}">Registrar venta</button>`);
 }
 function renderAll() {
+  $('#mic')?.classList.toggle('off', !S.me);
   $('#chipsMap').innerHTML = chips(); $('#chipsList').innerHTML = chips();
   renderMap(); renderClients(); renderCal(); renderInv(); renderPerfil(); renderUsers(); gpsBtn(); renderPortal();
 }
@@ -2158,54 +2188,91 @@ function panelRuta() {
 // ── Asistente de voz: mantené apretado el micrófono y hablá
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 const mic = $('#mic');
-let rec = null, heard = '', t0 = 0, A = [];
+// ── Asistente (burbuja flotante + chat con voz). Habla con la función "asistente" (Claude) y nada se guarda sin Confirmar.
+const ASK = () => 'jch-asis-' + (S.me ? S.me.id : 'x');
+let ASIS = null, asisU = null, asisRec = null, asisOcupado = false;
+const asisCargar = () => { if (ASIS && asisU === S.me?.id) return ASIS; asisU = S.me?.id; try { ASIS = JSON.parse(localStorage.getItem(ASK()) || '[]'); } catch (e) { ASIS = []; } return ASIS; };
+const asisGuardar = () => { try { localStorage.setItem(ASK(), JSON.stringify(ASIS.slice(-40))); } catch (e) {} };
+function asisHTML() {
+  const l = asisCargar();
+  const det = d => d && typeof d === 'object' ? Object.entries(d).filter(([k, v]) => v != null && v !== '' && !(Array.isArray(v) && !v.length)).map(([k, v]) => `<div><span>${esc(k.replace(/_/g, ' '))}</span><b>${esc(Array.isArray(v) ? v.join(' · ') : typeof v === 'object' ? JSON.stringify(v) : String(v))}</b></div>`).join('') : '';
+  return (l.length ? '' : `<div class="asVacio"><b>¿Qué necesitás?</b><p>Escribime o mantené apretado 🎤 para hablar. Por ejemplo:</p>${['Pasé por York, agua clara, puse 2 de cloro', 'Agendá a Laura Gómez el jueves a las 10, todas las semanas', 'Anotale a Luis Nicoleti 2 kits básicos para el martes', '¿Qué visitas tengo hoy?'].map(x => `<button class="chip" data-a="asisEj" data-id="${esc(x)}">${esc(x)}</button>`).join('')}</div>`) +
+    l.map((m, i) => m.role === 'user' ? `<div class="asM yo">${m.voz ? '<small>🎤 por voz</small>' : ''}${esc(m.content)}</div>`
+      : `<div class="asM el">${m.error ? '⚠️ ' : ''}${esc(m.content).replace(/\n/g, '<br>')}</div>` + (m.pend || []).map((p, j) => `<div class="asCard ${p.estado || ''}"><b>${esc(p.resumen || p.tool)}</b><div class="asDet">${det(p.detalle)}</div>${p.estado === 'ok' ? `<small class="ok">✓ Guardado</small>` : p.estado === 'no' ? '<small>Descartado</small>' : p.estado === 'err' ? `<small class="bad">${esc(p.error || 'No se pudo guardar')}</small><button class="btn sm" data-a="asisOk" data-id="${i}|${j}">Reintentar</button>` : `<div class="asBtns"><button class="btn sm" data-a="asisOk" data-id="${i}|${j}">✅ Confirmar</button><button class="btn sm sec" data-a="asisNo" data-id="${i}|${j}">Descartar</button></div>`}</div>`).join('')).join('') +
+    (asisOcupado ? '<div class="asM el asPens"><i></i><i></i><i></i></div>' : '');
+}
+function asisPintar() { const b = $('#asisL'); if (!b) return; b.innerHTML = asisHTML(); b.scrollTop = b.scrollHeight; }
 function abrirAsistente() {
-  sheet('<h2>Asistente</h2><p class="sub">Decile qué querés hacer. Por ejemplo: “Agendá a Marta Gómez, Güemes 2450, teléfono 223 155 123456”, “Programá una visita con Familia Pérez el viernes 13 a las 9, todas las semanas” o “Agregá una bomba al inventario”.</p><label>Escribilo o dictalo con el micrófono del teclado<textarea id="at" rows="3"></textarea></label><button class="btn" data-a="asistEnviar">Enviar</button><p class="sub" style="margin-top:12px">Tip: mantené apretado el botón del micrófono para hablar.</p>');
-}
-function describir(a) {
-  if (a.tipo === 'crear_cliente') return `Crear el cliente ${a.nombre}, ${a.direccion}${a.telefono ? ', tel. ' + a.telefono : ''}${a.frecuencia ? ' · ' + a.frecuencia : ''}`;
-  if (a.tipo === 'programar_visita') {
-    const c = S.c.find(x => x.id === a.cliente_id), f = new Date(a.fecha + 'T12:00');
-    return `Programar visita con ${c ? c.nombre : '(cliente no encontrado)'} el ${DN[f.getDay()].toLowerCase()} ${f.getDate()} de ${MES[f.getMonth()].toLowerCase()}${a.hora ? ' a las ' + a.hora : ''} · ${REP[a.repetir || 'no']}`;
+  let p = $('#asis');
+  if (!p) {
+    p = document.createElement('div'); p.id = 'asis';
+    p.innerHTML = `<div class="asTop"><b>✨ Asistente</b><span class="grow"></span><button class="btn sm sec" data-a="asisNuevo">Nueva</button><button class="asX" data-a="asisCerrar" aria-label="Cerrar">✕</button></div><div id="asisL"></div><div class="asBar"><textarea id="asisT" rows="1" placeholder="Escribí o tocá 🎤 para hablar" oninput="this.style.height='auto';this.style.height=Math.min(this.scrollHeight,120)+'px'" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();asisEnviar()}"></textarea><button id="asisMic" class="asB" data-a="asisMic" aria-label="Hablar"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg></button><button class="asB env" data-a="asisEnv" aria-label="Enviar"><svg viewBox="0 0 24 24"><path d="M4 12l16-8-6 16-2-7z"/></svg></button></div>`;
+    document.body.appendChild(p);
   }
-  if (a.tipo === 'agregar_herramienta') return `Agregar “${a.nombre}” al inventario ${a.propia || !isGestor() ? 'como herramienta tuya' : 'de la empresa'}`;
-  return '';
+  p.classList.add('on'); document.body.classList.add('asisOn'); asisPintar();
 }
-async function procesar(texto) {
-  if (!sb) return toast('El asistente necesita la base de datos conectada');
-  sheet(`<h2>Asistente</h2><p class="sub">“${esc(texto)}”</p><p class="note">Pensando…</p>`);
+function asisCerrar() { asisParar(); $('#asis')?.classList.remove('on'); document.body.classList.remove('asisOn'); }
+function asisParar() { try { asisRec && asisRec.stop(); } catch (e) {} }
+function asisDictar(alTerminar) {
+  if (!SR) { toast('Este navegador no tiene dictado. Usá el micrófono del teclado.'); $('#asisT')?.focus(); return; }
+  if (asisRec) return asisParar();
+  const t = $('#asisT'), base = t ? t.value.trim() : '';
+  let oido = '';
   try {
-    const cs = isGestor() ? S.c : S.c.filter(c => c.piletero_id === S.me.id);
-    const { data, error } = await sb.functions.invoke('asistente', { body: { texto, contexto: { hoy: ymd(new Date()), dia: DN[new Date().getDay()], clientes: cs.map(c => ({ id: c.id, nombre: c.nombre, direccion: c.direccion })) } } });
-    if (error || !data || !data.acciones) throw new Error('No pude contactar al asistente. Revisá que la función esté publicada en Supabase.');
-    A = data.acciones.filter(a => a.tipo !== 'no_entendi');
-    if (!A.length) return sheet(`<h2>Asistente</h2><p class="sub">“${esc(texto)}”</p><p class="note">${esc((data.acciones[0] && data.acciones[0].mensaje) || 'No te entendí. ¿Probás de nuevo?')}</p><button class="btn sec" data-a="cerrar">Cerrar</button>`);
-    sheet(`<h2>¿Lo hago?</h2><p class="sub">“${esc(texto)}”</p>${A.map(a => `<p class="note">${esc(describir(a))}</p>`).join('')}<button class="btn" data-a="asistOk">Confirmar</button><button class="btn sec" data-a="cerrar">Cancelar</button>`);
-  } catch (e) {
-    sheet(`<h2>Asistente</h2><p class="note">${esc(e.message)}</p><button class="btn sec" data-a="cerrar">Cerrar</button>`);
-  }
+    asisRec = new SR(); asisRec.lang = 'es-AR'; asisRec.interimResults = true; asisRec.continuous = true;
+    asisRec.onresult = ev => { oido = [...ev.results].map(r => r[0].transcript).join(' '); if (t) t.value = (base ? base + ' ' : '') + oido; if (!t) $('#heard').textContent = oido; };
+    asisRec.onerror = ev => { if (ev.error === 'not-allowed') toast('Permití el micrófono para usar la voz'); };
+    asisRec.onend = () => { asisRec = null; $('#asisMic')?.classList.remove('on'); mic.classList.remove('on'); $('#heard').hidden = true; if (alTerminar) alTerminar(oido.trim()); };
+    asisRec.start(); $('#asisMic')?.classList.add('on');
+  } catch (e) { asisRec = null; toast('No pude usar el micrófono'); }
 }
+async function asisEnviar(txt, voz) {
+  const t = $('#asisT'); txt = (txt ?? (t ? t.value : '')).trim(); if (!txt || asisOcupado) return;
+  if (t) { t.value = ''; t.style.height = 'auto'; }
+  const l = asisCargar(), hist = l.filter(m => !m.error).map(m => ({ role: m.role, content: m.content + ((m.pend || []).length ? '\n[' + m.pend.map(p => (p.estado === 'ok' ? 'CONFIRMADO: ' : p.estado === 'no' ? 'DESCARTADO: ' : 'PENDIENTE: ') + (p.resumen || p.tool)).join(' | ') + ']' : '') }));
+  l.push({ role: 'user', content: txt, voz: !!voz }); asisOcupado = true; asisPintar(); asisGuardar();
+  try {
+    let data;
+    if (!sb) { await new Promise(r => setTimeout(r, 700)); data = { texto: 'Modo demo: así te respondería el asistente. Te dejo una vista previa para confirmar.', pendientes: [{ tool: 'registrar_visita', args: {}, resumen: 'Visita de mantenimiento en ' + (S.c[0]?.nombre || 'un cliente') + ' hoy', detalle: { nota: txt } }] }; }
+    else {
+      const r = await sb.functions.invoke('asistente', { body: { texto: txt, historial: hist } });
+      if (r.error) { let m = r.error.message; try { const j = await r.error.context.json(); m = j.error || m; } catch (e) {} throw new Error(m); }
+      data = r.data; if (data.error) throw new Error(data.error);
+    }
+    l.push({ role: 'assistant', content: data.texto || 'Listo.', pend: data.pendientes || [] }); son('ok');
+  } catch (e) { l.push({ role: 'assistant', content: e.message || 'No pude contactar al asistente', error: true }); }
+  asisOcupado = false; asisGuardar(); asisPintar();
+}
+async function asisConfirmar(i, j) {
+  const m = asisCargar()[i], p = m && m.pend && m.pend[j]; if (!p || p.estado === 'ok') return;
+  p.estado = 'yendo'; asisPintar();
+  try {
+    if (!sb) await new Promise(r => setTimeout(r, 400));
+    else if (p.tool === 'app:crear_cliente') {
+      const a = p.args, g = await geo(a.direccion); if (!g) throw new Error('No encontré la dirección ' + a.direccion + '. Cargalo a mano.');
+      await put('c', 'clientes', { nombre: a.nombre, direccion: a.direccion, lat: g[0], lng: g[1], telefono: a.telefono || null, notas: a.notas || '', frecuencia: a.frecuencia || 'Semanal', valor_visita: +a.valor_visita || 0, tipo: a.tipo === 'institucion' ? 'institucion' : 'particular', piletero_id: S.me.id });
+    } else if (p.tool === 'app:agregar_herramienta') {
+      const a = p.args; await put('h', 'herramientas', a.propia || !isGestor() ? { nombre: a.nombre, estado: 'en_uso', usuario_id: S.me.id, propietario_id: S.me.id } : { nombre: a.nombre, estado: 'disponible' });
+    } else {
+      const r = await sb.functions.invoke('asistente', { body: { confirmar: { tool: p.tool, args: p.args } } });
+      if (r.error) { let msg = r.error.message; try { const jj = await r.error.context.json(); msg = jj.error || msg; } catch (e) {} throw new Error(msg); }
+      if (r.data?.error) throw new Error(r.data.error);
+      const yo = S.me.id; await load(); S.me = P(yo); await cargarTrabajos();
+    }
+    p.estado = 'ok'; son('ok'); try { renderAll(); } catch (e) {}
+  } catch (e) { p.estado = 'err'; p.error = e.message; }
+  asisGuardar(); asisPintar();
+}
+// Burbuja: tocar abre el chat; mantener apretada dicta y lo manda.
+let micT = 0, micLargo = null;
 mic.addEventListener('pointerdown', e => {
-  e.preventDefault(); t0 = Date.now(); heard = '';
-  if (!SR) return;
-  try {
-    rec = new SR(); rec.lang = 'es-AR'; rec.interimResults = true; rec.continuous = true;
-    rec.onresult = ev => { heard = [...ev.results].map(r => r[0].transcript).join(' '); $('#heard').textContent = heard; };
-    rec.onerror = ev => { if (ev.error === 'not-allowed') toast('Permití el micrófono para usar la voz'); };
-    rec.onend = () => { mic.classList.remove('on'); $('#heard').hidden = true; if (heard.trim()) procesar(heard.trim()); };
-    rec.start(); mic.classList.add('on'); $('#heard').hidden = false; $('#heard').textContent = 'Escuchando…';
-  } catch (err) { rec = null; }
+  e.preventDefault(); micT = Date.now();
+  micLargo = setTimeout(() => { micLargo = null; mic.classList.add('on'); $('#heard').hidden = false; $('#heard').textContent = 'Escuchando…'; asisDictar(txt => { if (txt) { abrirAsistente(); asisEnviar(txt, true); } }); }, 350);
 });
-['pointerup', 'pointercancel'].forEach(ev => mic.addEventListener(ev, () => {
-  if (!t0) return;
-  const corto = Date.now() - t0 < 350; t0 = 0;
-  if (corto || !SR) {
-    heard = ''; try { rec && rec.abort(); } catch (e) {}
-    mic.classList.remove('on'); $('#heard').hidden = true;
-    if (!SR && !corto) toast('Este navegador no tiene dictado. Escribilo o usá el micrófono del teclado.');
-    return abrirAsistente();
-  }
-  try { rec && rec.stop(); } catch (e) {}
+['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => mic.addEventListener(ev, () => {
+  if (!micT) return; micT = 0;
+  if (micLargo) { clearTimeout(micLargo); micLargo = null; return abrirAsistente(); }
+  asisParar();
 }));
 
 // ── Mantener apretada una tarjeta
@@ -2443,27 +2510,13 @@ async function act(e) {
     }
     case 'modo': S.modo = d.id; return trazar();
     case 'cerrarRuta': R = null; rlayer.clearLayers(); return panelRuta();
-    case 'asistEnviar': { const x = $('#at').value.trim(); if (!x) return toast('Escribí o dictá qué querés hacer'); return procesar(x); }
-    case 'asistOk': {
-      t.disabled = true;
-      try {
-        for (const a of A) {
-          if (a.tipo === 'crear_cliente') {
-            const g = await geo(a.direccion);
-            if (!g) { toast('No encontré la dirección ' + a.direccion + '. Cargalo a mano.'); continue; }
-            await put('c', 'clientes', { nombre: a.nombre, direccion: a.direccion, lat: g[0], lng: g[1], telefono: a.telefono || null, notas: a.notas || '', frecuencia: a.frecuencia || 'Semanal', piletero_id: S.me.id });
-          } else if (a.tipo === 'programar_visita') {
-            const c = S.c.find(x => x.id === a.cliente_id);
-            if (!c || !/^\d{4}-\d{2}-\d{2}$/.test(a.fecha || '')) { toast('No pude armar esa visita. Probá desde el calendario.'); continue; }
-            await put('v', 'visitas', { cliente_id: c.id, fecha: a.fecha, hora: a.hora || null, repetir: a.repetir || 'no' });
-            S.sel = a.fecha;
-          } else if (a.tipo === 'agregar_herramienta') {
-            await put('h', 'herramientas', a.propia || !isGestor() ? { nombre: a.nombre, estado: 'en_uso', usuario_id: S.me.id, propietario_id: S.me.id } : { nombre: a.nombre, estado: 'disponible' });
-          }
-        }
-        A = []; closeSheet(); renderAll(); return toast('Listo');
-      } finally { t.disabled = false; }
-    }
+    case 'asisEnv': return asisEnviar();
+    case 'asisMic': return asisDictar(txt => { if (txt) asisEnviar(null, true); });
+    case 'asisEj': return asisEnviar(d.id);
+    case 'asisCerrar': return asisCerrar();
+    case 'asisNuevo': ASIS = []; asisGuardar(); return asisPintar();
+    case 'asisOk': { const [a, b] = d.id.split('|').map(Number); return asisConfirmar(a, b); }
+    case 'asisNo': { const [a, b] = d.id.split('|').map(Number), q = asisCargar()[a]?.pend?.[b]; if (q) { q.estado = 'no'; asisGuardar(); asisPintar(); } return; }
     case 'chk': {
       S.ob = {};
       const v = S.v.find(x => x.id === d.id), c = S.c.find(x => x.id === v.cliente_id);
