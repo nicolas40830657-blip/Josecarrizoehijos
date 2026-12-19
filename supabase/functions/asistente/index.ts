@@ -16,6 +16,22 @@ const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { sta
 // Herramientas que puede usar un piletero (el resto, solo coordinación).
 const PILETERO = new Set(["clientes", "ruta_del_dia", "visitas_realizadas", "productos", "pedidos", "trabajos", "registrar_visita", "desmarcar_visita", "programar_visita", "mover_visita", "crear_pedido", "confirmar_pedido", "entregar_pedido", "registrar_venta", "estado_trabajo"]);
 const NUNCA = new Set(["dejar_mensaje", "mensajes_recientes"]);
+// Consultas que resuelve esta misma función (solo coordinación y administración).
+const SERVIDOR = [
+  { name: "cuentas_equipo", description: "Cuentas de cada persona del equipo: visitas, ventas y abonos que todavía no rindió a la empresa (y cuánto), ventas sin cobrar al cliente, deuda con Farina y su último pago. Para responder 'quién debe cuánto', 'no me rindieron', etc.", input_schema: { type: "object", properties: {} } },
+  { name: "movimientos_stock", description: "Historial de movimientos de stock (ventas, compras, correcciones, anulaciones) de un producto o de todos, con quién lo hizo y el stock que quedó. Para investigar faltantes o diferencias de stock.", input_schema: { type: "object", properties: { producto: { type: "string", description: "Parte del nombre del producto; vacío = todos" }, dias: { type: "integer", default: 30 } } } },
+];
+async function servidor(nombre: string, a: any) {
+  if (nombre === "cuentas_equipo") { const r = await sb.rpc("cuentas_equipo"); if (r.error) throw new Error(r.error.message); return { cuentas: r.data, nota: "visitas_a_rendir = 30% de las visitas no rendidas; ventas_a_rendir = total menos comisión; abonos_a_rendir = parte de la empresa. Las ventas de Farina no se rinden: se le pagan a Farina." }; }
+  const dias = Math.min(Math.max(+a?.dias || 30, 1), 365), desde = new Date(Date.now() - dias * 864e5).toISOString();
+  let q = sb.from("movimientos").select("creado,nombre,tipo,cantidad,stock_resultante,usuario_id,nota").gte("creado", desde).order("creado", { ascending: false }).limit(200);
+  if (a?.producto) q = q.ilike("nombre", "%" + String(a.producto).replace(/[%_]/g, "") + "%");
+  const [m, pr, pe] = await Promise.all([q, sb.from("productos").select("nombre,stock,stock_min"), sb.from("perfiles").select("id,nombre")]);
+  if (m.error) throw new Error(m.error.message);
+  const nom = (id: string) => (pe.data || []).find((x: any) => x.id === id)?.nombre || "—";
+  return { desde: desde.slice(0, 10), stock_actual: (pr.data || []).filter((x: any) => !a?.producto || x.nombre.toLowerCase().includes(String(a.producto).toLowerCase())).map((x: any) => ({ producto: x.nombre, stock: +x.stock, minimo: x.stock_min })), movimientos: (m.data || []).map((x: any) => ({ fecha: String(x.creado).slice(0, 16).replace("T", " "), producto: x.nombre, tipo: x.tipo, cantidad: +x.cantidad, quedo: +x.stock_resultante, quien: nom(x.usuario_id), nota: x.nota })) };
+}
+
 // Acciones que ejecuta la propia app al confirmar (necesitan ubicar la dirección en el mapa, etc.).
 const LOCALES = [
   { name: "crear_cliente", description: "Prepara un cliente nuevo. Coordinación puede asignarlo a cualquier piletero (piletero_id, buscalo con equipo); un piletero solo para sí mismo. Si dicen qué día arranca, primera_visita agenda la primera visita (y se repite según la frecuencia). La app ubica la dirección en el mapa al confirmar.", input_schema: { type: "object", required: ["nombre", "direccion"], properties: { nombre: { type: "string" }, direccion: { type: "string", description: "Calle y número (Mar del Plata, salvo que digan otra ciudad)" }, telefono: { type: "string" }, piletero_id: { type: "string", description: "Quién lo atiende (solo coordinación). Si no se dice, quien habla." }, frecuencia: { type: "string", enum: ["Semanal", "Quincenal"] }, valor_visita: { type: "number" }, tipo: { type: "string", enum: ["particular", "institucion"] }, primera_visita: { type: "string", description: "AAAA-MM-DD" }, hora: { type: "string", description: "HH:MM de la primera visita" }, notas: { type: "string" } } } },
@@ -71,9 +87,16 @@ function filtrar(yo: Yo, nombre: string, r: any) {
   return r;
 }
 
-function sistema(yo: Yo) {
-  const ahora = new Date(), hoy = ahora.toLocaleDateString("en-CA", { timeZone: TZ }), dia = ahora.toLocaleDateString("es-AR", { timeZone: TZ, weekday: "long" }), hora = ahora.toLocaleTimeString("es-AR", { timeZone: TZ, hour: "2-digit", minute: "2-digit" });
-  return `Sos el asistente de la app de José Carrizo e Hijos (mantenimiento de piletas, Mar del Plata). Te habla ${yo.nombre} (${yo.gestor ? "coordinación: puede hacer todo" : "piletero: solo sus clientes, pedidos y trabajos"}). Hoy es ${dia} ${hoy}, ${hora} (Argentina). Los mensajes suelen venir dictados por voz: puede haber errores de transcripción en nombres; buscá el parecido.
+const fechaHoy = () => { const ahora = new Date(); return `${ahora.toLocaleDateString("es-AR", { timeZone: TZ, weekday: "long" })} ${ahora.toLocaleDateString("en-CA", { timeZone: TZ })}, ${ahora.toLocaleTimeString("es-AR", { timeZone: TZ, hour: "2-digit", minute: "2-digit" })}`; };
+async function memoria(yo: Yo) {
+  const [c, p] = await Promise.all([sb.from("clientes").select("id,nombre,direccion,piletero_id,tipo,frecuencia,dia").order("nombre"), sb.from("perfiles").select("id,nombre,rol,activo")]);
+  const nom = (id: string) => (p.data || []).find((x: any) => x.id === id)?.nombre || "sin asignar";
+  const cs = (c.data || []).filter((x: any) => yo.gestor || x.piletero_id === yo.id);
+  const eq = (p.data || []).filter((x: any) => x.activo).map((x: any) => `${x.nombre} (${x.rol}) id ${x.id}`).join("; ");
+  return `\n\nEquipo: ${eq}.\n${yo.gestor ? "Clientes de la empresa" : "Tus clientes"} (${cs.length}), con id para usar en las herramientas:\n` + cs.map((x: any) => `- ${x.nombre} · ${x.direccion || ""}${yo.gestor ? " · " + nom(x.piletero_id) : ""}${x.tipo === "institucion" ? " · edificio" : ""}${x.frecuencia ? " · " + x.frecuencia : ""}${x.dia ? " " + x.dia : ""} · id ${x.id}`).join("\n");
+}
+function sistema(yo: Yo, mem: string) {
+  return `Sos el asistente de la app de José Carrizo e Hijos (mantenimiento de piletas, Mar del Plata). Te habla ${yo.nombre} (${yo.gestor ? (yo.rol === "administrador" ? "administración" : "coordinación") + ": puede hacer y ver todo, también cuentas, stock y facturación" : "piletero: solo sus clientes, pedidos y trabajos"}). La fecha y hora de hoy van al principio de cada mensaje. Los mensajes suelen venir dictados por voz: puede haber errores de transcripción en nombres; buscá el parecido en la lista de clientes.
 
 Cómo trabajás:
 - Entendé qué quiere: "pasé por X / ya hice X" = registrar_visita; "agregá / cargá / registrá un cliente nuevo" = crear_cliente (si quien habla es coordinación y dice "para Lucas", buscá a Lucas con equipo y pasá piletero_id; si no dice para quién, queda para quien habla; pedí al menos nombre y dirección, y si los dicen, teléfono, frecuencia, valor y desde qué día); "agendá / anotame una visita" = programar_visita; "pasala al jueves / cancelá" = mover_visita; "me pidió / le llevo tal producto" = crear_pedido; "le vendí" = registrar_venta; trabajos con crear_trabajo, editar_trabajo, estado_trabajo.
@@ -82,7 +105,8 @@ Cómo trabajás:
 - Las herramientas que escriben devuelven una vista previa (falta_confirmar). La app le muestra a la persona un botón Confirmar: vos NO pidas que escriba "sí"; decí en una o dos líneas qué va a quedar registrado y listo. Nunca mandes confirmar: true.
 - Podés preparar varias cosas en un mensaje (por ejemplo tres visitas): cada una queda con su botón.
 - Reglas de plata: en un trabajo la empresa se queda el 20% salvo que digan otro porcentaje; responsable y empleados cobran un monto fijo; el resto es materiales. Si un producto salió de Farina, usá de_farina.
-- Respondé corto, en español rioplatense, sin tablas ni markdown pesado. Si te preguntan algo de los datos (ruta de hoy, qué falta cobrar), contestá con lo que devuelven las herramientas.`;
+- Respondé corto, en español rioplatense, sin tablas ni markdown pesado. Si te preguntan algo de los datos (ruta de hoy, qué falta cobrar), contestá con lo que devuelven las herramientas.
+- Para administración: podés explicar números (facturación, cobros, quién debe rendir cuánto con cuentas_equipo, diferencias de stock con movimientos_stock, deuda con Farina, abonos y facturas). Si algo no cierra, mostrá de dónde sale cada número y qué revisar. No inventes cifras: usá las herramientas.${mem}`;
 }
 
 async function claude(body: any) {
@@ -103,6 +127,7 @@ async function herramientas(yo: Yo) {
     return { name: t.name, description: t.description, input_schema: s };
   });
   l.push(...LOCALES.map((t) => ({ ...t })));
+  if (yo.gestor) l.push(...SERVIDOR.map((t) => ({ ...t })));
   if (l.length) (l[l.length - 1] as any).cache_control = { type: "ephemeral" };
   return l;
 }
@@ -132,13 +157,13 @@ Deno.serve(async (req) => {
     const texto = String(body.texto || "").trim().slice(0, 2000);
     if (!texto) return json({ error: "Escribí o dictá qué necesitás" }, 400);
     while (historial.length && historial[0].role !== "user") historial.shift();
-    const msgs: any[] = [...historial, { role: "user", content: texto }];
+    const msgs: any[] = [...historial, { role: "user", content: `[${fechaHoy()}] ${texto}` }];
     // la API pide alternar roles
     for (let i = msgs.length - 1; i > 0; i--) if (msgs[i].role === msgs[i - 1].role) { msgs[i - 1].content += "\n" + msgs[i].content; msgs.splice(i, 1); }
-    const tools = await herramientas(yo), pendientes: any[] = [];
+    const [tools, mem] = await Promise.all([herramientas(yo), memoria(yo)]), pendientes: any[] = [];
     let uso = { entrada: 0, salida: 0 };
     for (let vuelta = 0; vuelta < 8; vuelta++) {
-      const r = await claude({ model: MODELO, max_tokens: 1200, system: [{ type: "text", text: sistema(yo), cache_control: { type: "ephemeral" } }], tools, messages: msgs });
+      const r = await claude({ model: MODELO, max_tokens: 3000, thinking: { type: "disabled" }, system: [{ type: "text", text: sistema(yo, mem), cache_control: { type: "ephemeral" } }], tools, messages: msgs });
       uso.entrada += r.usage?.input_tokens || 0; uso.salida += r.usage?.output_tokens || 0;
       msgs.push({ role: "assistant", content: r.content });
       const usos = (r.content || []).filter((b: any) => b.type === "tool_use");
@@ -150,6 +175,11 @@ Deno.serve(async (req) => {
       for (const b of usos) {
         let out: any;
         try {
+          if (SERVIDOR.some((t) => t.name === b.name)) {
+            if (!yo.gestor) throw new Error("Eso lo puede ver solo coordinación.");
+            resultados.push({ type: "tool_result", tool_use_id: b.id, content: JSON.stringify(await servidor(b.name, b.input || {})).slice(0, 30000) });
+            continue;
+          }
           const loc = LOCALES.find((t) => t.name === b.name);
           if (loc) {
             const a = { ...(b.input || {}) };
