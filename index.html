@@ -278,7 +278,39 @@ nav svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.75;s
 #mic.off{display:none}
 #mic svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
 #mic.on{background:#D72113;animation:pulse 1.2s infinite}
-#mic{background:linear-gradient(145deg,#1F63E8,#0B2545)}
+html body #mic{background:radial-gradient(circle at 30% 22%,#BFE0FF 0,#7DB8FF 32%,#3B8BFF 68%,#1F63E8 100%);box-shadow:inset 0 2px 3px #ffffffaa,inset 0 -4px 10px #0b4fd055,0 10px 26px #1f63e866;overflow:visible;width:60px;height:60px;right:14px}
+#mic .gota{width:54px;height:54px;margin-top:-3px;filter:drop-shadow(0 3px 4px #0b4fd055)}
+#mic .ojos{transform-origin:32px 41px;animation:gtBlink 5s infinite}
+@keyframes gtBlink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.12)}}
+#mic::before{content:'';position:absolute;inset:-2px;border-radius:50%;border:2px solid #5aa2ff;opacity:0;animation:gtPulso 2.8s ease-out infinite;pointer-events:none}
+#mic::after{content:'';position:absolute;inset:-10px;border-radius:50%;background:radial-gradient(circle,#5aa2ff55 0,#5aa2ff00 70%);animation:gtBrillo 2.8s ease-in-out infinite;pointer-events:none;z-index:-1}
+@keyframes gtPulso{0%{transform:scale(1);opacity:.75}80%,100%{transform:scale(1.55);opacity:0}}
+@keyframes gtBrillo{50%{opacity:.35;transform:scale(.9)}}
+#mic:not(.hay)::before{animation-duration:4.5s}
+#mic.hay .gota{animation:gtSalto 1.6s ease-in-out infinite}@keyframes gtSalto{0%,100%{transform:translateY(0)}40%{transform:translateY(-3px)}60%{transform:translateY(0)}}
+#mic .nb,#eqBtn .nb{position:absolute;top:-3px;right:-3px;min-width:20px;height:20px;border-radius:10px;background:#E03131;color:#fff;font-size:11px;font-weight:800;font-style:normal;display:grid;place-items:center;padding:0 5px;border:2px solid #fff}
+html body #mic.on{background:#D72113}#mic.on::before,#mic.on::after{display:none}
+body.asisOn #mic .gota{display:none}body.asisOn #mic::before{display:none}html body.asisOn #mic::after{content:'✕';position:static;inset:auto;background:none;animation:none;font-size:22px;font-weight:600;color:#fff;z-index:auto}
+body.asisOn #mic .nb{display:none}
+/* Chat del grupo: burbuja abajo a la izquierda, a la altura de la gota */
+#eqBtn{position:fixed;left:16px;right:auto;top:auto;bottom:calc(148px + env(safe-area-inset-bottom));z-index:700;width:56px;height:56px;border-radius:50%;border:0;background:linear-gradient(145deg,#2FB66E,#128C4B);color:#fff;display:grid;place-items:center;box-shadow:0 10px 24px #12804b55;cursor:pointer;transition:transform .12s}
+#eqBtn:active{transform:scale(.95)}#eqBtn.off{display:none}
+#eqBtn svg{width:27px;height:27px;fill:none;stroke:#fff;stroke-width:2;stroke-linejoin:round}#eqBtn svg circle{fill:#fff;stroke:none}
+#eqBtn.hay{animation:eqLat 2.2s ease-in-out infinite}@keyframes eqLat{0%,100%{box-shadow:0 10px 24px #12804b55,0 0 0 0 #2fb66e77}50%{box-shadow:0 10px 24px #12804b55,0 0 0 12px #2fb66e00}}
+body.enEq #eqBtn svg{display:none}body.enEq #eqBtn::after{content:'✕';font-size:22px;font-weight:600}body.enChat:not(.enEq) #eqBtn,body.enChat:not(.enEq) #mic{display:none}
+/* Mensajitos que salen de las burbujas */
+.pops{position:fixed;z-index:650;bottom:calc(214px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:6px;pointer-events:none;max-width:min(230px,calc(50vw - 20px))}
+.pops.der{right:14px;align-items:flex-end}.pops.izq{left:14px;align-items:flex-start}
+body.asisOn .pops,body.enEq .pops{display:none}
+.pop{pointer-events:auto;border:0;text-align:left;background:#fffffff5;-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);color:var(--ink);font-size:13px;line-height:1.3;letter-spacing:-.1px;padding:8px 12px;border-radius:16px;box-shadow:0 8px 24px #0b254533,0 1px 2px #0b25451a;position:relative;animation:popIn .4s cubic-bezier(.2,1.4,.4,1) both;max-width:100%}
+.pops.der .pop{border-bottom-right-radius:5px;transform-origin:100% 100%}.pops.izq .pop{border-bottom-left-radius:5px;transform-origin:0 100%}
+.pop b{font-weight:700}.pop.sale{animation:popOut .35s ease-in both}
+.pop small{display:block;font-size:11px;color:var(--g600);font-weight:600;margin-bottom:1px}
+@keyframes popIn{from{opacity:0;transform:scale(.4) translateY(14px)}to{opacity:1;transform:none}}
+@keyframes popOut{to{opacity:0;transform:scale(.7) translateY(-8px)}}
+.asRut{display:block;font-size:12px;font-weight:700;color:#1F63E8;text-transform:uppercase;letter-spacing:.4px;margin-bottom:4px}
+.rutF{border:1px solid var(--g200);border-radius:16px;padding:12px 14px;margin:10px 0}.rutF .sw{display:flex;align-items:center;gap:10px}
+.rutF input[type=checkbox]{-webkit-appearance:checkbox;appearance:auto;width:24px;height:24px;min-height:0;flex:none;margin:0;padding:0;border:0;box-shadow:none;accent-color:#1F63E8}.rutF .sw b{font-size:16px;color:var(--ink)}.rutF p{margin:4px 0 8px;font-size:13px;color:var(--g600)}.rutF .fila{display:flex;gap:8px}.rutF select{flex:1;margin:0}
 #asis{position:fixed;right:12px;bottom:calc(214px + env(safe-area-inset-bottom));width:min(calc(100vw - 24px),400px);height:min(540px,calc(100dvh - 214px - env(safe-area-inset-bottom) - env(safe-area-inset-top) - 16px));z-index:1200;background:var(--g50);display:flex;flex-direction:column;border-radius:24px;overflow:hidden;box-shadow:0 24px 60px #0b254540,0 2px 8px #0b25451a;border:1px solid #ffffff99;transform-origin:calc(100% - 28px) calc(100% + 40px);transform:scale(.6) translateY(30px);opacity:0;pointer-events:none;transition:transform .28s cubic-bezier(.2,.7,.2,1),opacity .2s}
 #asis.on{transform:none;opacity:1;pointer-events:auto}
 body.asisOn #heard{display:none}
@@ -439,16 +471,11 @@ nav button{position:relative}
 .eqRow{display:flex;justify-content:flex-end;margin:8px 0 0;pointer-events:none}
 /* Con el chat del equipo abierto: se ocultan los filtros y avisos del mapa, y la burbuja queda arriba a la derecha para minimizarlo */
 body.enEq #topMap{z-index:995}
-body.enEq #chipsMap,body.enEq #avisosMap,body.enEq #pushAviso{display:none}
-body.enEq #eqBtn{position:fixed;top:calc(env(safe-area-inset-top) + 8px);right:10px;width:44px;height:44px;box-shadow:0 4px 14px #0006;border:2px solid #ffffff55}
-body.enEq #eqBtn svg{width:22px;height:22px}
 body.enEq #eqBtn .nb{display:none}
-#eqV .cvh{padding-right:64px}
-#eqBtn{position:relative;z-index:1;width:52px;height:52px;pointer-events:auto;border-radius:50%;border:0;background:#1F63E8;color:#fff;display:grid;place-items:center;box-shadow:0 10px 24px #1f63e855;cursor:pointer}
-#eqBtn svg{width:27px;height:27px;fill:none;stroke:#fff;stroke-width:2;stroke-linejoin:round}#eqBtn svg circle{fill:#fff;stroke:none}
+#eqV .cvh{padding-right:12px}@keyframes eqAbre{from{opacity:0;transform:translateY(16px) scale(.97)}to{opacity:1;transform:none}}
+@media (min-width:900px){#eqV{left:24px;width:390px;height:min(600px,calc(100vh - 260px))}}
 #eqBtn .nb{position:absolute;top:-3px;right:-3px;min-width:22px;height:22px;border-radius:11px;background:#E03131;color:#fff;font-size:12px;font-weight:800;font-style:normal;display:grid;place-items:center;padding:0 5px;border:2px solid #fff}
-#eqBtn.hay{animation:eqLat 2.2s ease-in-out infinite}@keyframes eqLat{0%,100%{box-shadow:0 10px 24px #1f63e855,0 0 0 0 #1f63e866}50%{box-shadow:0 10px 24px #1f63e855,0 0 0 10px #1f63e800}}
-#eqV{position:fixed;inset:0;z-index:990;display:flex;flex-direction:column;background:#EFEAE2 radial-gradient(circle at 20% 20%,#ffffff55 0 1.5px,transparent 2px) 0 0/22px 22px}
+#eqV{position:fixed;left:12px;bottom:calc(214px + env(safe-area-inset-bottom));width:min(calc(100vw - 24px),400px);height:min(560px,calc(100dvh - 214px - env(safe-area-inset-bottom) - env(safe-area-inset-top) - 16px));border-radius:24px;overflow:hidden;box-shadow:0 24px 60px #0b254540,0 2px 8px #0b25451a;border:1px solid #ffffff;animation:eqAbre .25s ease-out;z-index:1200;display:flex;flex-direction:column;background:#EFEAE2 radial-gradient(circle at 20% 20%,#ffffff55 0 1.5px,transparent 2px) 0 0/22px 22px}
 #eqV[hidden]{display:none}
 #eqV .msgs{flex:1;max-height:none;margin:0;padding:12px 10px;gap:4px;display:flex;flex-direction:column;overflow:auto}
 #eqV .cvh small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -530,7 +557,7 @@ body.enEq #eqBtn .nb{display:none}
 
 <div id="app" hidden>
   <main>
-    <section class="view on" id="v-mapa"><div id="topMap"><div id="chipsMap"></div><div class="eqRow"><button id="eqBtn" data-a="abrirEq" aria-label="Chat del equipo"><svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 01-11.6 7.1L4 20.5l1.4-4.6A8 8 0 1121 12z"/><circle cx="9" cy="12" r="1"/><circle cx="13" cy="12" r="1"/><circle cx="17" cy="12" r="1"/></svg><i class="nb" id="eqN" hidden></i></button></div><div id="avisosMap"></div><div id="pushAviso"></div></div><div id="map"></div><button id="gps" data-a="gps"></button><div id="ruta" hidden></div></section>
+    <section class="view on" id="v-mapa"><div id="topMap"><div id="chipsMap"></div><div id="avisosMap"></div><div id="pushAviso"></div></div><div id="map"></div><button id="gps" data-a="gps"></button><div id="ruta" hidden></div></section>
     <section class="view" id="v-clientes">
       <h1>Clientes</h1><div class="chips" id="segC"></div>
       <div id="cliMain"><div id="pedBox"></div><div id="cal"></div><div id="dayList"></div><h3 id="todos">Todos los clientes</h3><div id="chipsList"></div>
@@ -549,14 +576,16 @@ body.enEq #eqBtn .nb{display:none}
   <nav>
     <button data-t="mapa" class="on"><svg viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11a7 7 0 1114 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>Mapa</button>
     <button data-t="clientes"><svg viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>Clientes<i class="bdg" id="bdgCli" hidden></i></button>
-    <button data-t="inv"><svg viewBox="0 0 24 24"><path d="M21 8l-9-5-9 5v8l9 5 9-5V8zM3 8l9 5 9-5M12 13v8"/></svg>Inventario</button>
+    <button data-t="inv"><svg viewBox="0 0 24 24"><path d="M21 8l-9-5-9 5v8l9 5 9-5V8zM3 8l9 5 9-5M12 13v8"/></svg>Inventario<i class="bdg" id="bdgInv" hidden></i></button>
     <button data-t="perfil"><svg viewBox="0 0 24 24"><path d="M20 21v-1a5 5 0 00-5-5H9a5 5 0 00-5 5v1"/><circle cx="12" cy="8" r="4"/></svg>Mi perfil</button>
   </nav>
-  <button id="mic" class="off" aria-label="Asistente: tocá para abrir el chat, mantené apretado para hablar"><svg viewBox="0 0 24 24"><path d="M12 3l1.6 4.2L18 9l-4.4 1.8L12 15l-1.6-4.2L6 9l4.4-1.8z"/><path d="M18.5 14.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/><path d="M5 15l.6 1.4L7 17l-1.4.6L5 19l-.6-1.4L3 17l1.4-.6z"/></svg></button>
+  <button id="mic" class="off" aria-label="Asistente: tocá para abrir el chat, mantené apretado para hablar"><svg class="gota" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="gtF" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".6" stop-color="#fff" stop-opacity=".22"/><stop offset="1" stop-color="#fff" stop-opacity=".5"/></linearGradient><filter id="gtB" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="1.4"/></filter></defs><path d="M36.5 7c-1.2 6-6 10.5-11.5 16.5C19.6 29.4 15 34.6 15 42c0 9.4 7.6 16 17 16s17-6.6 17-16c0-7-3.6-12-7.8-17.4C38.2 20 36.6 15 36.5 7z" fill="url(#gtF)" stroke="#fff" stroke-opacity=".85" stroke-width="1.3"/><path d="M22 33c1.5-4 4.5-7.5 7-9.5" stroke="#fff" stroke-opacity=".8" stroke-width="2.6" stroke-linecap="round" fill="none"/><ellipse cx="32" cy="52" rx="10" ry="3.2" fill="#fff" opacity=".35"/><g class="ojos"><ellipse cx="27" cy="41" rx="3.4" ry="4.8" fill="#fff" filter="url(#gtB)"/><ellipse cx="37" cy="41" rx="3.4" ry="4.8" fill="#fff" filter="url(#gtB)"/><ellipse cx="27" cy="41" rx="2.6" ry="4" fill="#fff"/><ellipse cx="37" cy="41" rx="2.6" ry="4" fill="#fff"/></g></svg><i class="nb" id="micN" hidden></i></button>
+  <button id="eqBtn" class="off" data-a="abrirEq" aria-label="Chat del equipo"><svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 01-11.6 7.1L4 20.5l1.4-4.6A8 8 0 1121 12z"/><circle cx="9" cy="12" r="1"/><circle cx="13" cy="12" r="1"/><circle cx="17" cy="12" r="1"/></svg><i class="nb" id="eqN" hidden></i></button>
+  <div id="popsA" class="pops der"></div><div id="popsE" class="pops izq"></div>
   <div id="heard" hidden></div>
 </div>
 
-<div id="eqV" hidden><header class="cvh"><button class="cvb" data-a="cerrarEq" aria-label="Volver">←</button><span class="av" style="background:#1F63E8">👥</span><div class="grow"><b>Chat del equipo</b><small id="eqS"></small></div></header><div class="msgs" id="eqMsgs"></div><div class="cvf"><div id="eqPrev"></div><div class="chips qr" id="eqSug"></div><div class="cbar"><label class="ib" aria-label="Adjuntar foto">📷<input type="file" id="eqFile" accept="image/*"></label><textarea id="eqTxt" rows="1" placeholder="Mensaje · @ para avisar"></textarea><button class="ib send" data-a="eqEnviar" aria-label="Enviar">➤</button></div></div></div>
+<div id="eqV" hidden><header class="cvh"><span class="av" style="background:linear-gradient(145deg,#2FB66E,#128C4B)">👥</span><div class="grow"><b>Chat del equipo</b><small id="eqS"></small></div><button class="asX" data-a="cerrarEq" aria-label="Minimizar">✕</button></header><div class="msgs" id="eqMsgs"></div><div class="cvf"><div id="eqPrev"></div><div class="chips qr" id="eqSug"></div><div class="cbar"><label class="ib" aria-label="Adjuntar foto">📷<input type="file" id="eqFile" accept="image/*"></label><textarea id="eqTxt" rows="1" placeholder="Mensaje · @ para avisar"></textarea><button class="ib send" data-a="eqEnviar" aria-label="Enviar">➤</button></div></div></div>
 <div id="chatV" hidden><header class="cvh"><button class="cvb" data-a="cerrarChat" aria-label="Volver">←</button><span class="av" id="cvAv"></span><div class="grow" data-a="chatFicha"><b id="cvN"></b><small id="cvS"></small></div><button class="cvb" data-a="chatFicha" aria-label="Ver ficha del cliente">ⓘ</button></header><div class="msgs" id="chatMsgs"></div><div class="cvf"><div id="chatPrev"></div><div class="chips qr" id="cvQr"></div><div class="cbar"><label class="ib" aria-label="Adjuntar foto">📷<input type="file" id="chatFile" accept="image/*"></label><textarea id="chatTxt" rows="1" placeholder="Escribí un mensaje"></textarea><button class="ib send" data-a="chatEnviar" id="cvSend" aria-label="Enviar">➤</button></div></div></div>
 <div id="sh"><div class="scrim" data-a="cerrar"></div><div class="panel"><i class="grab"></i><div id="sheetBody"></div></div></div>
 <div id="toast" role="status"></div>
@@ -943,7 +972,7 @@ async function start(u, name) {
     }
     S.me = me;
   } else S.me = P(u);
-  $('#auth').hidden = true; $('#app').hidden = false; $('#mic').classList.remove('off');
+  $('#auth').hidden = true; $('#app').hidden = false; $('#mic').classList.remove('off'); $('#eqBtn').classList.remove('off'); setTimeout(() => cargarAvisos().catch(() => {}), 1500);
   S.sel = ymd(new Date()); S.mes = S.sel.slice(0, 7); S.F = isGestor() ? null : S.me.id; initMap(); go('mapa'); renderAll(); pollU();
   try { if (localStorage.getItem('share') === '1') startShare(); } catch (e) {}
   cargarEq().catch(() => {});
@@ -961,7 +990,7 @@ function tourEquipo() {
   JCTour.start([
     { el: null, antes: ir('mapa'), titulo: `¡Hola${nom ? ', ' + nom : ''}! 👋`, texto: 'Te mostramos en un minuto lo que podés hacer con la app. Lo podés volver a ver cuando quieras desde Mi perfil.' },
     { el: 'nav [data-t=mapa]', pad: 4, radio: 22, antes: ir('mapa'), titulo: 'Mapa', texto: 'Tus clientes aparecen como pines. Tocá uno para ver su ficha, agendar o confirmar la visita.' },
-    { el: '#avisosMap .avm', titulo: 'Mensajes y pedidos', texto: 'Cuando un cliente te escribe o te pide productos, aparece acá arriba. Tocalo y se abre el chat o el pedido.' },
+    { el: '#avisosMap .avm', titulo: 'Mensajes de clientes', texto: 'Cuando un cliente te escribe, aparece acá arriba. Tocalo y se abre el chat. Los pedidos nuevos te avisan en Inventario › Pedidos.' },
     { el: '#gps', pad: 6, radio: 24, titulo: 'Compartir tu ubicación', texto: 'Activalo cuando salís a trabajar: así la empresa ve por dónde andás y puede coordinar mejor.' },
     { el: '#mic:not(.off)', pad: 6, radio: 40, titulo: 'Asistente ✨', texto: 'Tocalo para escribirle o mantenelo apretado para hablar. Ej: “Pasé por York, agua clara” o “Agendá a Laura el jueves a las 10”. Te muestra lo que va a hacer y vos confirmás.' },
     { el: '#cal', antes: ir('clientes'), titulo: 'Tu agenda', texto: 'Tocá un día para ver las visitas. Mantené apretado un día para programar una visita nueva.' },
@@ -998,7 +1027,8 @@ async function abrirDestino(url) {
   if (k === 'secretario') { await cargarSecretario().catch(() => {}); go('perfil'); renderAll(); return S.scm.some(m => m.id === id) ? verSc(id) : abrirSec('secr'); }
   if (k === 'adm') { await cargarAdm().catch(() => {}); go('perfil'); renderAll(); return nuevosAdm(id) ? chatAdm(id) : verAdm(id); }
   if (k === 'solicitud') { S.ctab = 'sol'; go('clientes'); return renderClients(); }
-  if (k === 'equipo') { go('mapa'); await cargarEq(); return abrirEq(); }
+  if (k === 'equipo') { await cargarEq(); return abrirEq(); }
+  if (k === 'asistente') { await cargarAvisos().catch(() => {}); return abrirAsistente(); }
   if (k === 'trabajo') { if (sb) await cargarTrabajos().catch(() => {}); go('clientes'); renderAll(); return verTrabajo(id); }
 }
 if (window.JCPush) JCPush.onAbrir(u => abrirDestino(u).catch(e => toast(e.message)));
@@ -1148,10 +1178,25 @@ async function cargarEq() {
   if (nuevos.length) {
     const mia = nuevos.find(m => (m.menciones || []).includes(S.me.id));
     if (abierto) son('plin');
-    else if (mia) { son('plin'); toast(`💬 ${alias(P(mia.autor_id) || {})} te mencionó en el chat del equipo`); }
+    else { if (mia) son('plin'); nuevos.slice(-3).forEach(m => popEq(m)); }
   }
   if (abierto) { renderEq(); marcarEqLeido(); }
   eqBadge();
+}
+function popEq(m) {
+  const quien = m.bot ? '✨ Secretario' : alias(P(m.autor_id) || { nombre: 'Alguien' }), men = (m.menciones || []).includes(S.me?.id);
+  const txt = m.texto ? m.texto.split('\n')[0] : m.foto ? '📷 Mandó una foto' : m.tarjeta ? '📊 ' + (m.tarjeta.titulo || 'Resumen') : 'Mensaje nuevo';
+  pop('E', `<small>${esc(quien)}${men ? ' · te mencionó' : ''}</small>${esc(txt.length > 90 ? txt.slice(0, 88) + '…' : txt)}`, 'abrirEq');
+}
+// Mensajitos chiquitos que salen de una burbuja (A = asistente, a la derecha; E = equipo, a la izquierda). Pasan de a uno.
+const POPQ = { A: [], E: [] }, POPON = { A: false, E: false };
+function pop(lado, html, accion) { POPQ[lado].push({ html, accion }); if (!POPON[lado]) popSig(lado); }
+function popSig(lado) {
+  const it = POPQ[lado].shift(), box = $('#pops' + lado); if (!it || !box) { POPON[lado] = false; return; }
+  POPON[lado] = true;
+  const b = document.createElement('button'); b.className = 'pop'; b.dataset.a = it.accion; b.innerHTML = it.html; box.appendChild(b);
+  son('tap');
+  setTimeout(() => { b.classList.add('sale'); setTimeout(() => { b.remove(); popSig(lado); }, 350); }, 4200);
 }
 function marcarEqLeido() { const u = S.eq[S.eq.length - 1]; if (u) try { localStorage.setItem(EQ_LEIDO, u.creado); } catch (e) {} eqBadge(); }
 function textoEq(t) {
@@ -1181,7 +1226,7 @@ function renderEq() {
 function abrirEq() {
   const v = $('#eqV'), abierto = !v.hidden;
   $('#eqS').textContent = [S.me, ...miembros()].filter(Boolean).map(alias).join(', ');
-  v.hidden = false; document.body.classList.add('enChat', 'enEq');
+  asisCerrar(); v.hidden = false; document.body.classList.add('enEq');
   if (!abierto) history.pushState({ eq: 1 }, '');
   $('#eqMsgs').dataset.listo = ''; renderEq(); marcarEqLeido();
   clearInterval(eqTimer); eqTimer = setInterval(() => cargarEq().catch(() => {}), 5000);
@@ -1189,7 +1234,7 @@ function abrirEq() {
 }
 function cerrarEq(desdeAtras) {
   const v = $('#eqV'); if (v.hidden) return;
-  v.hidden = true; document.body.classList.remove('enChat', 'enEq'); clearInterval(eqTimer);
+  v.hidden = true; document.body.classList.remove('enEq'); clearInterval(eqTimer);
   if (!desdeAtras && history.state && history.state.eq) history.back();
   eqBadge();
 }
@@ -1358,7 +1403,7 @@ function secretarioHTML() {
   const f = S.scf, l = S.scm.filter(m => m.prueba === S.scPrueba && (f === 'todos' ? m.estado !== 'descartado' : f === 'nuevos' ? m.estado === 'nuevo' : m.tipo === f && m.estado !== 'descartado'));
   const chip = (k, t) => `<button class="chip ${f === k ? 'on' : ''}" data-a="scFiltro" data-id="${k}">${t}</button>`;
   const cfg = S.scfg;
-  return `<p class="sub">Acá te escriben los agentes de Claude: partes diarios y semanales, alertas, sugerencias y borradores de mensajes para clientes. Los borradores nunca se mandan solos: los aprobás vos.</p>` +
+  return `<p class="sub">Acá te escriben los agentes de Claude: partes diarios y semanales, alertas, sugerencias y borradores de mensajes para clientes. Los borradores nunca se mandan solos: los aprobás vos.</p><button class="btn sec" data-a="rutinas" style="margin:0 0 12px">⏰ Rutinas del asistente para cada uno</button>` +
     `<div class="chips" style="margin:6px 0 10px">${chip('todos', 'Todos')}${chip('nuevos', 'Sin leer' + (scNuevos() ? ' · ' + scNuevos() : ''))}${chip('reporte', '📊 Reportes')}${chip('alerta', '⚠️ Alertas')}${chip('borrador', '✉️ Borradores')}${chip('sugerencia', '💡 Ideas')}</div>` +
     (S.scPrueba ? `<p class="note">Estás viendo los mensajes del <b>modo prueba</b> (datos inventados).</p>` : '') +
     (l.length ? l.map(m => { const [ic, tn] = SCT[m.tipo] || SCT.reporte, c = m.cliente_id ? S.c.find(x => x.id === m.cliente_id) : null; return `<div class="scm ${m.estado === 'nuevo' ? 'nuevo' : ''}" data-a="verSc" data-id="${m.id}"><span class="si">${ic}</span><div class="grow"><b>${esc(m.titulo)}</b><small>${tn}${m.agente ? ' · ' + esc(m.agente) : ''}${c ? ' · para ' + esc(c.nombre) : ''} · ${new Date(m.creado).toLocaleString('es-AR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</small><p>${esc(m.texto.replace(/[#*]/g, '').slice(0, 150))}${m.texto.length > 150 ? '…' : ''}</p></div>${m.estado === 'aprobado' ? '<span class="tag entregado">Aprobado</span>' : m.estado === 'nuevo' ? '<i class="ndot"></i>' : ''}</div>`; }).join('')
@@ -1924,16 +1969,18 @@ function venta(tipo, id) {
   sheet(`<h2>Vender: ${esc(it.nombre)}</h2><p class="sub">${peso(it.precio)} cada uno</p>${tipo === 'p' && it.pack_cant ? `<p class="note">📦 Llevando ${it.pack_cant}: ${+it.pack_desc || 10}% de descuento en esas ${it.pack_cant} (se aplica solo).</p>` : ''}${tipo === 'k' ? `<p class="note">Al vender el kit se descuenta del stock: ${esc((it.items || []).map(i => ((S.pr.find(x => x.id === i.p) || {}).nombre || '?') + ' ×' + i.n).join(', '))} (por cada kit).</p>` : ''}<label>Cantidad<input id="vq" type="number" inputmode="numeric" min="1" value="1"></label><label>¿A qué cliente se lo vendés? (queda en su ficha)<select id="vcl">${optsCli(preAj, pre, 'Sin cliente')}</select></label>${todosCli('vcl', 'Sin cliente')}<label>¿De dónde sale?<select id="vor"><option value="stock">📦 De nuestro stock</option><option value="farina">🏪 De Farina (consignación)</option></select></label><label>¿Se cobró?<select id="vco"><option value="si">Sí, cobrada</option><option value="no">No, queda pendiente</option></select></label><button class="btn" data-a="okVenta" data-id="${id}" data-tipo="${tipo}">Registrar venta</button>`);
 }
 function renderAll() {
-  $('#mic')?.classList.toggle('off', !S.me);
+  $('#mic')?.classList.toggle('off', !S.me); $('#eqBtn')?.classList.toggle('off', !S.me);
   $('#chipsMap').innerHTML = chips(); $('#chipsList').innerHTML = chips();
   renderMap(); renderClients(); renderCal(); renderInv(); renderPerfil(); renderUsers(); gpsBtn(); renderPortal();
 }
 function renderPortal() {
   const pa = pedAbiertos().filter(p => misCli(p.cliente_id)), nm = S.msg.filter(m => misCli(m.cliente_id)).length, nu = pa.filter(p => p.estado === 'nuevo').length;
   const ns = isGestor() ? solPend().length : 0;
-  const b = $('#bdgCli'); b.hidden = !(nm + nu + ns); b.textContent = nm + nu + ns;
+  const b = $('#bdgCli'); b.hidden = !(nm + ns); b.textContent = nm + ns;
+  const bi = $('#bdgInv'); if (bi) { bi.hidden = !nu; bi.textContent = nu; }
   renderAvisosMapa(pa);
-  $('#pedBox').innerHTML = pa.length ? `<button class="pedbar" data-a="pedidos"><i>🛒</i><div class="grow"><b>${pa.length} ${pa.length === 1 ? 'pedido de cliente' : 'pedidos de clientes'} para entregar</b><small>${nu ? nu + ' sin confirmar · ' : ''}${peso(pa.reduce((a, p) => a + (+p.total || 0), 0))} en total</small></div><span>›</span></button>` : '';
+  $('#pedBox').innerHTML = '';
+  if (false) $('#pedBox').innerHTML = pa.length ? `<button class="pedbar" data-a="pedidos"><i>🛒</i><div class="grow"><b>${pa.length} ${pa.length === 1 ? 'pedido de cliente' : 'pedidos de clientes'} para entregar</b><small>${nu ? nu + ' sin confirmar · ' : ''}${peso(pa.reduce((a, p) => a + (+p.total || 0), 0))} en total</small></div><span>›</span></button>` : '';
 }
 const haceMin = f => { const m = Math.round((Date.now() - new Date(f)) / 6e4); return m < 1 ? 'ahora' : m < 60 ? m + ' min' : m < 1440 ? Math.round(m / 60) + ' h' : Math.round(m / 1440) + ' d'; };
 function renderAvisosMapa(pa) {
@@ -1942,7 +1989,6 @@ function renderAvisosMapa(pa) {
   const items = [
     ...Object.values(ult).map(m => ({ f: m.creado, h: `<button class="avm" data-a="chat" data-id="${m.cliente_id}"><span class="ic">💬</span><span class="grow"><b>${esc(clN(m.cliente_id) || 'Cliente')}</b><small>${m.texto ? esc(m.texto) : m.foto ? '📷 Te mandó una foto' : 'Mensaje nuevo'}${nuevos(m.cliente_id) > 1 ? ' · ' + nuevos(m.cliente_id) + ' mensajes' : ''}</small></span><i>${haceMin(m.creado)}</i></button>` })),
     ...(isGestor() ? solPend() : []).map(x => ({ f: x.creado, h: `<button class="avm" data-a="verSol" data-id="${x.id}"><span class="ic n" style="background:#FFF4E6">🆕</span><span class="grow"><b>Solicitud de ${esc(x.nombre)}</b><small>${esc(x.direccion)}${x.referido_por ? ' · la recomendó ' + esc(clN(x.referido_por) || 'un cliente') : ''}</small></span><span class="t">${haceMin(x.creado)}</span></button>` })),
-    ...(pa || []).filter(p => p.estado === 'nuevo').map(p => ({ f: p.creado, h: `<button class="avm" data-a="verPedido" data-id="${p.id}"><span class="ic n">🛒</span><span class="grow"><b>Pedido de ${esc(clN(p.cliente_id) || 'cliente')}</b><small>${(p.items || []).map(i => esc(i.nombre) + ' ×' + i.n).join(', ')} · ${peso(p.total)}</small></span><i>${haceMin(p.creado)}</i></button>` }))
   ].sort((a, b) => (b.f || '').localeCompare(a.f || ''));
   $('#avisosMap').innerHTML = items.slice(0, 3).map(x => x.h).join('') + (items.length > 3 ? `<button class="avm mas" data-a="verChats">Ver ${items.length - 3} más en Chats</button>` : '');
 }
@@ -1965,7 +2011,7 @@ function renderPed() {
     `<div class="chips pchips">${[['pend', 'Pendientes'], ['entregado', 'Entregados'], ['cancelado', 'Cancelados']].map(([k, t]) => `<button class="chip ${f === k ? 'on' : ''}" data-a="pedFiltro" data-id="${k}">${t}</button>`).join('')}</div>`;
   let body = '';
   if (f === 'pend') {
-    if (nu.length) body += `<h3>🆕 Sin confirmar · ${nu.length}</h3>` + nu.map(pedCard).join('');
+    if (nu.length) body += nu.slice(0, 3).map(p => `<button class="avm" style="margin:0 0 8px" data-a="verPedido" data-id="${p.id}"><span class="ic n">🛒</span><span class="grow"><b>Pedido nuevo de ${esc(clN(p.cliente_id) || 'cliente')}</b><small>${(p.items || []).map(i => esc(i.nombre) + ' ×' + i.n).join(', ')} · ${peso(p.total)}</small></span><i>${haceMin(p.creado)}</i></button>`).join('') + `<h3>🆕 Sin confirmar · ${nu.length}</h3>` + nu.map(pedCard).join('');
     const g = {}; co.forEach(x => { (g[x.entrega || '~'] = g[x.entrega || '~'] || []).push(x); });
     Object.keys(g).sort().forEach(k => { body += `<h3>${diaTxt(k === '~' ? null : k)} · ${g[k].length}</h3>` + g[k].map(pedCard).join(''); });
     if (!body) body = '<p class="note">No hay pedidos pendientes. Los que hagan los clientes desde su app aparecen acá solos, y con “+ Pedido” cargás uno vos.</p>';
@@ -2283,8 +2329,67 @@ function asisHTML() {
   const det = d => d && typeof d === 'object' ? Object.entries(d).filter(([k, v]) => v != null && v !== '' && !(Array.isArray(v) && !v.length)).map(([k, v]) => `<div><span>${esc(k.replace(/_/g, ' '))}</span><b>${esc(Array.isArray(v) ? v.join(' · ') : typeof v === 'object' ? JSON.stringify(v) : String(v))}</b></div>`).join('') : '';
   return (l.length ? '' : `<div class="asVacio"><b>¿Qué necesitás?</b><p>Escribime o mantené apretado 🎤 para hablar. Por ejemplo:</p>${['Pasé por York, agua clara, puse 2 de cloro', 'Agendá a Laura Gómez el jueves a las 10, todas las semanas', 'Anotale a Luis Nicoleti 2 kits básicos para el martes', '¿Qué visitas tengo hoy?'].map(x => `<button class="chip" data-a="asisEj" data-id="${esc(x)}">${esc(x)}</button>`).join('')}</div>`) +
     l.map((m, i) => m.role === 'user' ? `<div class="asM yo">${m.voz ? '<small>🎤 por voz</small>' : ''}${esc(m.content)}</div>`
-      : `<div class="asM el">${m.error ? '⚠️ ' : ''}${esc(m.content).replace(/\n/g, '<br>')}</div>` + (m.paneles || []).map((pn, j) => `<div class="asPanel"><img class="tarjetaImg" alt="${esc(pn.titulo || 'Panel')}" src="${tarjetaURL(pn)}"><button class="btn sm sec" data-a="tarjComp" data-id="as|${i}|${j}">📤 Compartir imagen</button></div>`).join('') + (m.pend || []).map((p, j) => `<div class="asCard ${p.estado || ''}"><b>${esc(p.resumen || p.tool)}</b><div class="asDet">${det(p.detalle)}</div>${p.estado === 'ok' ? `<small class="ok">✓ Guardado</small>` : p.estado === 'no' ? '<small>Descartado</small>' : p.estado === 'err' ? `<small class="bad">${esc(p.error || 'No se pudo guardar')}</small><button class="btn sm" data-a="asisOk" data-id="${i}|${j}">Reintentar</button>` : `<div class="asBtns"><button class="btn sm" data-a="asisOk" data-id="${i}|${j}">✅ Confirmar</button><button class="btn sm sec" data-a="asisNo" data-id="${i}|${j}">Descartar</button></div>`}</div>`).join('')).join('') +
+      : `<div class="asM el">${m.titulo ? `<b class="asRut">✨ ${esc(m.titulo)}</b>` : ''}${m.error ? '⚠️ ' : ''}${esc(m.content).replace(/\n/g, '<br>')}</div>` + (m.paneles || []).map((pn, j) => `<div class="asPanel"><img class="tarjetaImg" alt="${esc(pn.titulo || 'Panel')}" src="${tarjetaURL(pn)}"><button class="btn sm sec" data-a="tarjComp" data-id="as|${i}|${j}">📤 Compartir imagen</button></div>`).join('') + (m.pend || []).map((p, j) => `<div class="asCard ${p.estado || ''}"><b>${esc(p.resumen || p.tool)}</b><div class="asDet">${det(p.detalle)}</div>${p.estado === 'ok' ? `<small class="ok">✓ Guardado</small>` : p.estado === 'no' ? '<small>Descartado</small>' : p.estado === 'err' ? `<small class="bad">${esc(p.error || 'No se pudo guardar')}</small><button class="btn sm" data-a="asisOk" data-id="${i}|${j}">Reintentar</button>` : `<div class="asBtns"><button class="btn sm" data-a="asisOk" data-id="${i}|${j}">✅ Confirmar</button><button class="btn sm sec" data-a="asisNo" data-id="${i}|${j}">Descartar</button></div>`}</div>`).join('')).join('') +
     (asisOcupado ? '<div class="asM el asPens"><i></i><i></i><i></i></div>' : '');
+}
+// ── Rutinas: avisos personales del asistente (Prepará tu semana, Tu semana, Tu mes)
+const AVK = () => 'jch-avis-' + (S.me ? S.me.id : 'x');
+let avisPend = [], avisDemo = false;
+async function cargarAvisos() {
+  if (!S.me) return;
+  let l;
+  if (!sb) {
+    if (avisDemo) return; avisDemo = true;
+    l = [{ id: 'demo-av1', rutina: 'preparar_semana', titulo: 'Prepará tu semana', creado: new Date().toISOString(), visto: null, texto: '¡Hola! 👋 Mañana arranca la semana.\nTenés 9 visitas agendadas; el viernes es el día más cargado (4).\nHace 21 días que no vas a Edificio Topazzio.\n¡Buena semana! 💪', puntos: ['📅 Mañana tenés 2 visitas', '⏰ 21 días sin ir a Topazzio', '🛒 1 pedido para llevar a Pilar'], tarjeta: { titulo: 'Tu semana que viene', subtitulo: 'Demo · del 21/12 al 27/12', kpis: [{ t: 'Visitas agendadas', v: 9 }, { t: 'Clientes atrasados', v: 2, alerta: true }, { t: 'Pedidos para llevar', v: 1 }, { t: 'Trabajos', v: 0 }], barras: [{ titulo: 'Visitas por día', items: [{ t: 'Lun 21', v: 2 }, { t: 'Mar 22', v: 1 }, { t: 'Mié 23', v: 1 }, { t: 'Jue 24', v: 1 }, { t: 'Vie 25', v: 4 }] }], listas: [{ titulo: 'Hace rato que no vas', rojo: true, items: ['Edificio Topazzio · 21 días'] }] } }];
+  } else {
+    const x = await sb.from('asistente_avisos').select('id,rutina,titulo,texto,puntos,tarjeta,creado,visto').eq('usuario_id', S.me.id).gte('creado', new Date(Date.now() - 14 * 864e5).toISOString()).order('creado');
+    if (x.error) return; l = x.data || [];
+  }
+  let ya; try { ya = new Set(JSON.parse(localStorage.getItem(AVK()) || '[]')); } catch (e) { ya = new Set(); }
+  const nuevos = l.filter(a => !ya.has(a.id));
+  if (nuevos.length) {
+    const h = asisCargar();
+    for (const a of nuevos) { h.push({ role: 'assistant', titulo: a.titulo, content: a.texto, paneles: a.tarjeta ? [a.tarjeta] : [], aviso: a.id }); ya.add(a.id); }
+    asisGuardar(); try { localStorage.setItem(AVK(), JSON.stringify([...ya].slice(-60))); } catch (e) {}
+    if ($('#asis')?.classList.contains('on')) asisPintar();
+  }
+  avisPend = l.filter(a => !a.visto && !(avisDemo && a.vistoLocal));
+  const abierto = $('#asis')?.classList.contains('on');
+  if (abierto) return avisosVistos();
+  const n = $('#micN'); if (n) { n.hidden = !avisPend.length; n.textContent = avisPend.length; }
+  $('#mic')?.classList.toggle('hay', !!avisPend.length);
+  // Los puntos salen como mensajitos de la gota (una vez por sesión cada aviso nuevo)
+  for (const a of avisPend) if (!avisPopeados.has(a.id)) { avisPopeados.add(a.id); (a.puntos || []).slice(0, 4).forEach(t => pop('A', `<small>✨ ${esc(a.titulo)}</small>${esc(t)}`, 'abrirAsis')); }
+}
+const avisPopeados = new Set();
+async function avisosVistos() {
+  const ids = avisPend.map(a => a.id); avisPend = [];
+  const n = $('#micN'); if (n) n.hidden = true; $('#mic')?.classList.remove('hay');
+  if (ids.length && sb) await sb.from('asistente_avisos').update({ visto: new Date().toISOString() }).in('id', ids);
+}
+// Configuración de las rutinas (coordinación y administración)
+const DIASL = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+async function hojaRutinas() {
+  let l = S.rut;
+  if (sb) { const x = await sb.from('rutinas').select().order('tipo', { ascending: false }); if (x.error) return toast(x.error.message); l = S.rut = x.data; }
+  if (!l) l = S.rut = [{ tipo: 'preparar_semana', nombre: 'Prepará tu semana', descripcion: 'Lo agendado para la semana que viene, clientes atrasados, pedidos y trabajos.', activa: true, dia: 0, hora: 18 }, { tipo: 'mi_semana', nombre: 'Tu semana', descripcion: 'Resumen personal de la semana.', activa: true, dia: 6, hora: 13 }, { tipo: 'mi_mes', nombre: 'Tu mes', descripcion: 'Cierre personal del mes.', activa: true, dia: null, hora: 9 }];
+  const horas = h => Array.from({ length: 17 }, (_, i) => i + 6).map(x => `<option value="${x}" ${x === h ? 'selected' : ''}>${x}:00</option>`).join('');
+  sheet(`<h2>⏰ Rutinas del asistente</h2><p class="sub">Cada uno recibe su propio resumen en el chat del asistente (✨ la gota) y una notificación. Los puntos más importantes salen como mensajitos de la gota. No muestran plata.</p>` +
+    l.map(r => `<div class="rutF" data-t="${r.tipo}"><label class="sw"><input type="checkbox" ${r.activa ? 'checked' : ''} data-k="on"><b>${esc(r.nombre)}</b></label><p>${esc(r.descripcion)}</p><div class="fila">${r.dia == null ? '<select disabled><option>Día 1 de cada mes</option></select>' : `<select data-k="dia">${DIASL.map((d, i) => `<option value="${i}" ${i === r.dia ? 'selected' : ''}>${d}</option>`).join('')}</select>`}<select data-k="hora">${horas(r.hora)}</select></div><div class="fila" style="margin-top:8px"><button class="btn sm" data-a="rutGuardar" data-id="${r.tipo}">Guardar</button><button class="btn sm sec" data-a="rutProbar" data-id="${r.tipo}">Probar (me llega a mí)</button></div></div>`).join(''));
+}
+async function rutGuardar(t) {
+  const b = document.querySelector(`.rutF[data-t="${t}"]`), on = b.querySelector('[data-k=on]').checked, dia = b.querySelector('[data-k=dia]'), hora = +b.querySelector('[data-k=hora]').value;
+  if (!sb) return toast('Guardado (demo)');
+  const x = await sb.rpc('rutina_programar', { p_tipo: t, p_activa: on, p_dia: dia ? +dia.value : null, p_hora: hora });
+  if (x.error) return toast(x.error.message);
+  toast(on ? `✅ Listo: ${dia ? DIASL[+dia.value].toLowerCase() + ' a las ' : 'día 1 a las '}${hora}:00` : 'Rutina apagada');
+}
+async function rutProbar(t) {
+  if (!sb) return toast('En la demo no se generan rutinas');
+  toast('Armando tu resumen… (tarda unos segundos)');
+  const r = await sb.functions.invoke('rutinas', { body: { rutina: t } }), j = r.data || {};
+  if (r.error || j.error) return toast('No se pudo: ' + (j.error || r.error?.message || 'error'));
+  closeSheet(); await cargarAvisos(); toast('✨ Te llegó a la gota');
 }
 function asisPintar() { const b = $('#asisL'); if (!b) return; b.innerHTML = asisHTML(); b.scrollTop = b.scrollHeight; b.querySelectorAll('img').forEach(im => { im.onload = () => { b.scrollTop = b.scrollHeight; }; }); }
 function abrirAsistente() {
@@ -2298,7 +2403,7 @@ function abrirAsistente() {
     m2.addEventListener('pointerdown', e => { e.preventDefault(); try { m2.setPointerCapture(e.pointerId); } catch (x) {} t2 = Date.now(); if (asisDictar(txt => { if (txt) asisEnviar(txt, true); }, true)) m2.classList.add('on'); });
     ['pointerup', 'pointercancel'].forEach(ev => m2.addEventListener(ev, () => { if (!t2) return; const corto = Date.now() - t2 < 400; t2 = 0; asisParar(); if (corto) toast('Mantené apretado el micrófono mientras hablás'); }));
   }
-  p.classList.add('on'); document.body.classList.add('asisOn'); asisPintar();
+  cerrarEq(); p.classList.add('on'); document.body.classList.add('asisOn'); asisPintar(); avisosVistos();
 }
 function asisCerrar() { asisParar(); $('#asis')?.classList.remove('on'); document.body.classList.remove('asisOn'); }
 function asisParar() { asisSoltar = true; try { asisRec && asisRec.stop(); } catch (e) {} }
@@ -2324,6 +2429,7 @@ async function asisEnviar(txt, voz) {
   const t = $('#asisT'); txt = (txt ?? (t ? t.value : '')).trim(); if (!txt || asisOcupado) return;
   if (t) { t.value = ''; t.style.height = 'auto'; }
   const l = asisCargar(), hist = l.filter(m => !m.error).map(m => ({ role: m.role, content: m.content + ((m.pend || []).length ? '\n[' + m.pend.map(p => (p.estado === 'ok' ? 'CONFIRMADO: ' : p.estado === 'no' ? 'DESCARTADO: ' : 'PENDIENTE: ') + (p.resumen || p.tool)).join(' | ') + ']' : '') }));
+  if (hist[0] && hist[0].role === 'assistant') hist.unshift({ role: 'user', content: '(Mensajes automáticos de las rutinas del asistente)' });
   l.push({ role: 'user', content: txt, voz: !!voz }); asisOcupado = true; asisPintar(); asisGuardar();
   try {
     let data;
@@ -2628,6 +2734,10 @@ async function act(e) {
     case 'asisEnv': return asisEnviar();
     case 'asisEj': return asisEnviar(d.id);
     case 'asisCerrar': return asisCerrar();
+    case 'abrirAsis': return abrirAsistente();
+    case 'rutinas': return hojaRutinas();
+    case 'rutGuardar': return rutGuardar(d.id);
+    case 'rutProbar': return rutProbar(d.id);
     case 'asisNuevo': ASIS = []; asisGuardar(); return asisPintar();
     case 'asisOk': { const [a, b] = d.id.split('|').map(Number); return asisConfirmar(a, b); }
     case 'asisNo': { const [a, b] = d.id.split('|').map(Number), q = asisCargar()[a]?.pend?.[b]; if (q) { q.estado = 'no'; asisGuardar(); asisPintar(); } return; }
@@ -3142,6 +3252,7 @@ setInterval(() => {
   if (sb && isGestor()) Promise.all([sb.from('mensajes_adm').select().order('creado').limit(1000), sb.from('adm_solicitudes').select().order('creado', { ascending: false }).limit(200)]).then(([m, q]) => { const n0 = nuevosAdm(), q0 = solAdm().length; if (!m.error) S.madm = m.data || []; if (!q.error) S.asol = q.data || []; if (nuevosAdm() > n0 || solAdm().length > q0) { son('plin'); if ($('#v-perfil')?.classList.contains('on') && !$('#sh').classList.contains('on')) renderPerfil(); } }).catch(() => {});
   if (S.chat && !$('#chatV').hidden) openChat(S.chat, true).catch(() => {});
   if ($('#eqV').hidden) cargarEq().catch(() => {});
+  cargarAvisos().catch(() => {});
 }, 20000);
 document.addEventListener('input', e => { if (e.target.id === 'eqTxt') sugerirEq(); });
 document.addEventListener('change', async e => {
