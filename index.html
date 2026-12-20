@@ -250,7 +250,7 @@ small.u{color:var(--warn)}small.a{color:var(--ok)}
 .btn.sm{height:36px;width:auto;padding:0 18px;font-size:14px;letter-spacing:-.224px;margin:0}
 .fab{position:fixed;right:16px;bottom:calc(72px + env(safe-area-inset-bottom));height:48px;padding:0 22px;border-radius:9999px;background:var(--navy);color:#fff;font-weight:400;font-size:17px;z-index:600;transition:transform .12s}
 .fab:active{transform:scale(.95)}
-nav{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid #0000001a;background:#fffffff0;-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);padding-bottom:env(safe-area-inset-bottom)}
+nav{display:grid;grid-template-columns:repeat(5,1fr);border-top:1px solid #0000001a;background:#fffffff0;-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);padding-bottom:env(safe-area-inset-bottom)}
 nav button{padding:8px 0 6px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10px;line-height:1.2;font-weight:600;letter-spacing:-.08px;color:var(--g400)}
 nav button.on{color:var(--navy)}
 nav svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
@@ -279,7 +279,7 @@ nav svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.75;s
 #mic svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
 #mic.on{background:#D72113;animation:pulse 1.2s infinite}
 html body #mic{background:radial-gradient(circle at 30% 22%,#BFE0FF 0,#7DB8FF 32%,#3B8BFF 68%,#1F63E8 100%);box-shadow:inset 0 2px 3px #ffffffaa,inset 0 -4px 10px #0b4fd055,0 10px 26px #1f63e866;overflow:visible;width:60px;height:60px;right:14px}
-#mic .gota{width:54px;height:54px;margin-top:-3px;filter:drop-shadow(0 3px 4px #0b4fd055)}
+#mic .gota{width:52px;height:52px;margin:0;filter:drop-shadow(0 3px 4px #0b4fd055)}
 #mic .ojos{transform-origin:32px 41px;animation:gtBlink 5s infinite}
 @keyframes gtBlink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.12)}}
 #mic::before{content:'';position:absolute;inset:-2px;border-radius:50%;border:2px solid #5aa2ff;opacity:0;animation:gtPulso 2.8s ease-out infinite;pointer-events:none}
@@ -297,13 +297,13 @@ body.asisOn #mic .nb{display:none}
 #eqBtn:active{transform:scale(.95)}#eqBtn.off{display:none}
 #eqBtn svg{width:27px;height:27px;fill:none;stroke:#fff;stroke-width:2;stroke-linejoin:round}#eqBtn svg circle{fill:#fff;stroke:none}
 #eqBtn.hay{animation:eqLat 2.2s ease-in-out infinite}@keyframes eqLat{0%,100%{box-shadow:0 10px 24px #12804b55,0 0 0 0 #2fb66e77}50%{box-shadow:0 10px 24px #12804b55,0 0 0 12px #2fb66e00}}
-body.enEq #eqBtn svg{display:none}body.enEq #eqBtn::after{content:'✕';font-size:22px;font-weight:600}body.enChat:not(.enEq) #eqBtn,body.enChat:not(.enEq) #mic{display:none}
+body.enEq #eqBtn svg{display:none}body.enEq #eqBtn::after{content:'✕';font-size:22px;font-weight:600}body.enChat:not(.enEq) #eqBtn{display:none}
 /* Mensajitos que salen de las burbujas */
 .pops{position:fixed;z-index:650;bottom:calc(214px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:6px;pointer-events:none;max-width:min(230px,calc(50vw - 20px))}
-.pops.der{right:14px;align-items:flex-end}.pops.izq{left:14px;align-items:flex-start}
-body.asisOn .pops,body.enEq .pops{display:none}
+.pops.der{left:50%;transform:translateX(-50%);bottom:calc(112px + env(safe-area-inset-bottom));align-items:center;width:max-content}.pops.izq{left:14px;align-items:flex-start}
+body.asisOn .pops,body.enEq .pops,body.oyendo .pops{display:none}
 .pop{pointer-events:auto;border:0;text-align:left;background:#fffffff5;-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);color:var(--ink);font-size:13px;line-height:1.3;letter-spacing:-.1px;padding:8px 12px;border-radius:16px;box-shadow:0 8px 24px #0b254533,0 1px 2px #0b25451a;position:relative;animation:popIn .4s cubic-bezier(.2,1.4,.4,1) both;max-width:100%}
-.pops.der .pop{border-bottom-right-radius:5px;transform-origin:100% 100%}.pops.izq .pop{border-bottom-left-radius:5px;transform-origin:0 100%}
+.pops.der .pop{transform-origin:50% 100%}.pops.izq .pop{border-bottom-left-radius:5px;transform-origin:0 100%}
 .pop b{font-weight:700}.pop.sale{animation:popOut .35s ease-in both}
 .pop small{display:block;font-size:11px;color:var(--g600);font-weight:600;margin-bottom:1px}
 @keyframes popIn{from{opacity:0;transform:scale(.4) translateY(14px)}to{opacity:1;transform:none}}
@@ -544,6 +544,14 @@ body.enEq #eqBtn .nb{display:none}
 .pcard .acts .btn.sm{padding:0 12px;height:34px;flex:1}
 .pcard.bajo{box-shadow:0 0 0 2px #F59E0B,var(--sh)}
 @media (min-width:700px){.pgrid{grid-template-columns:repeat(3,1fr)}}
+
+/* La gota es el botón del medio de la barra de abajo */
+html body nav #mic{position:relative;inset:auto;right:auto;bottom:auto;justify-self:center;align-self:center;width:64px;height:64px;padding:0;margin:-30px 0 0;border-radius:50%;display:grid;place-items:center;z-index:2;border:4px solid #fff}
+html body nav #mic.off{display:grid;visibility:hidden}
+nav #mic .nb{top:-4px;right:-4px}
+html body #asis{left:0;right:0;margin:0 auto;bottom:calc(104px + env(safe-area-inset-bottom));height:min(560px,calc(100dvh - 104px - env(safe-area-inset-bottom) - env(safe-area-inset-top) - 16px))}
+@media (min-width:900px){html body #asis{right:0;width:400px;height:min(600px,calc(100vh - 140px))}}
+html body #heard{left:50%;right:auto;transform:translateX(-50%);bottom:calc(112px + env(safe-area-inset-bottom));max-width:80%;text-align:center}
 </style>
 </head>
 <body>
@@ -576,10 +584,10 @@ body.enEq #eqBtn .nb{display:none}
   <nav>
     <button data-t="mapa" class="on"><svg viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11a7 7 0 1114 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>Mapa</button>
     <button data-t="clientes"><svg viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>Clientes<i class="bdg" id="bdgCli" hidden></i></button>
+  <button id="mic" class="off" aria-label="Asistente: tocá para abrir el chat, mantené apretado para hablar"><svg class="gota" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="gtF" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".6" stop-color="#fff" stop-opacity=".22"/><stop offset="1" stop-color="#fff" stop-opacity=".5"/></linearGradient><filter id="gtB" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="1.4"/></filter></defs><path d="M36.5 7c-1.2 6-6 10.5-11.5 16.5C19.6 29.4 15 34.6 15 42c0 9.4 7.6 16 17 16s17-6.6 17-16c0-7-3.6-12-7.8-17.4C38.2 20 36.6 15 36.5 7z" fill="url(#gtF)" stroke="#fff" stroke-opacity=".85" stroke-width="1.3"/><path d="M22 33c1.5-4 4.5-7.5 7-9.5" stroke="#fff" stroke-opacity=".8" stroke-width="2.6" stroke-linecap="round" fill="none"/><ellipse cx="32" cy="52" rx="10" ry="3.2" fill="#fff" opacity=".35"/><g class="ojos"><ellipse cx="27" cy="41" rx="3.4" ry="4.8" fill="#fff" filter="url(#gtB)"/><ellipse cx="37" cy="41" rx="3.4" ry="4.8" fill="#fff" filter="url(#gtB)"/><ellipse cx="27" cy="41" rx="2.6" ry="4" fill="#fff"/><ellipse cx="37" cy="41" rx="2.6" ry="4" fill="#fff"/></g></svg><i class="nb" id="micN" hidden></i></button>
     <button data-t="inv"><svg viewBox="0 0 24 24"><path d="M21 8l-9-5-9 5v8l9 5 9-5V8zM3 8l9 5 9-5M12 13v8"/></svg>Inventario<i class="bdg" id="bdgInv" hidden></i></button>
     <button data-t="perfil"><svg viewBox="0 0 24 24"><path d="M20 21v-1a5 5 0 00-5-5H9a5 5 0 00-5 5v1"/><circle cx="12" cy="8" r="4"/></svg>Mi perfil</button>
   </nav>
-  <button id="mic" class="off" aria-label="Asistente: tocá para abrir el chat, mantené apretado para hablar"><svg class="gota" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="gtF" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".6" stop-color="#fff" stop-opacity=".22"/><stop offset="1" stop-color="#fff" stop-opacity=".5"/></linearGradient><filter id="gtB" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="1.4"/></filter></defs><path d="M36.5 7c-1.2 6-6 10.5-11.5 16.5C19.6 29.4 15 34.6 15 42c0 9.4 7.6 16 17 16s17-6.6 17-16c0-7-3.6-12-7.8-17.4C38.2 20 36.6 15 36.5 7z" fill="url(#gtF)" stroke="#fff" stroke-opacity=".85" stroke-width="1.3"/><path d="M22 33c1.5-4 4.5-7.5 7-9.5" stroke="#fff" stroke-opacity=".8" stroke-width="2.6" stroke-linecap="round" fill="none"/><ellipse cx="32" cy="52" rx="10" ry="3.2" fill="#fff" opacity=".35"/><g class="ojos"><ellipse cx="27" cy="41" rx="3.4" ry="4.8" fill="#fff" filter="url(#gtB)"/><ellipse cx="37" cy="41" rx="3.4" ry="4.8" fill="#fff" filter="url(#gtB)"/><ellipse cx="27" cy="41" rx="2.6" ry="4" fill="#fff"/><ellipse cx="37" cy="41" rx="2.6" ry="4" fill="#fff"/></g></svg><i class="nb" id="micN" hidden></i></button>
   <button id="eqBtn" class="off" data-a="abrirEq" aria-label="Chat del equipo"><svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 01-11.6 7.1L4 20.5l1.4-4.6A8 8 0 1121 12z"/><circle cx="9" cy="12" r="1"/><circle cx="13" cy="12" r="1"/><circle cx="17" cy="12" r="1"/></svg><i class="nb" id="eqN" hidden></i></button>
   <div id="popsA" class="pops der"></div><div id="popsE" class="pops izq"></div>
   <div id="heard" hidden></div>
@@ -2122,7 +2130,7 @@ function recomendar(id) {
 }
 function go(t) {
   document.querySelectorAll('.view').forEach(v => v.classList.toggle('on', v.id === 'v-' + t));
-  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
+  document.querySelectorAll('nav button[data-t]').forEach(b => b.classList.toggle('on', b.dataset.t === t));
   if (t === 'mapa' && map) setTimeout(() => map.invalidateSize(), 50);
   if (t === 'perfil' && sb && S.me && !isGestor()) { S.ob = {}; renderPerfil(); }
 }
@@ -2420,7 +2428,7 @@ function asisDictar(alTerminar, enTexto) {
     r.onstart = () => { if (asisSoltar) try { r.stop(); } catch (e) {} };
     r.onresult = ev => { oido = [...ev.results].map(x => x[0].transcript).join(' ').replace(/\s+/g, ' ').trim(); if (t) t.value = (base ? base + ' ' : '') + oido; else $('#heard').textContent = oido || 'Escuchando…'; };
     r.onerror = ev => { if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') toast('Permití el micrófono para usar la voz'); };
-    r.onend = () => { asisRec = null; $('#asisMic')?.classList.remove('on'); mic.classList.remove('on'); $('#heard').hidden = true; const txt = t ? t.value.trim() : oido; if (alTerminar) alTerminar(txt); };
+    r.onend = () => { asisRec = null; document.body.classList.remove('oyendo'); $('#asisMic')?.classList.remove('on'); mic.classList.remove('on'); $('#heard').hidden = true; const txt = t ? t.value.trim() : oido; if (alTerminar) alTerminar(txt); };
     r.start();
     return true;
   } catch (e) { asisRec = null; toast('No pude usar el micrófono'); return false; }
@@ -2472,7 +2480,7 @@ mic.addEventListener('pointerdown', e => {
   e.preventDefault(); try { mic.setPointerCapture(e.pointerId); } catch (x) {}
   micT = Date.now();
   micLargo = setTimeout(() => {
-    micLargo = null; mic.classList.add('on'); $('#heard').hidden = false; $('#heard').textContent = 'Escuchando…';
+    micLargo = null; mic.classList.add('on'); document.body.classList.add('oyendo'); $('#heard').hidden = false; $('#heard').textContent = 'Escuchando…';
     if (!asisDictar(txt => { if (txt) { abrirAsistente(); asisEnviar(txt, true); } })) { mic.classList.remove('on'); $('#heard').hidden = true; }
   }, 300);
 });
