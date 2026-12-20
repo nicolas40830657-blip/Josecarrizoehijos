@@ -2419,8 +2419,8 @@ function asisCerrar() { asisParar(); $('#asis')?.classList.remove('on'); documen
 function asisParar() { asisSoltar = true; try { asisRec && asisRec.stop(); } catch (e) {} }
 // Dictado: empieza al apretar, se corta al soltar y manda lo escuchado. enTexto = escribe en la caja del chat.
 let asisSoltar = false;
-function asisDictar(alTerminar, enTexto, callado) {
-  if (!SR) { if (callado) return false; toast('Este navegador no tiene dictado: tocá la caja de texto y usá el micrófono del teclado.'); if (enTexto) $('#asisT')?.focus(); return false; }
+function asisDictar(alTerminar, enTexto) {
+  if (!SR) { toast('Este navegador no tiene dictado: tocá la caja de texto y usá el micrófono del teclado.'); if (enTexto) $('#asisT')?.focus(); return false; }
   if (asisRec) return false;
   const t = enTexto ? $('#asisT') : null, base = t ? t.value.trim() : '';
   let oido = '';
@@ -2475,37 +2475,25 @@ async function asisConfirmar(i, j) {
   } catch (e) { p.estado = 'err'; p.error = e.message; }
   asisGuardar(); asisPintar();
 }
-// Gota: un toque abre/cierra el chat; mantenerla apretada dicta desde el primer momento y al soltar abre el chat con lo dicho.
-// El dictado se arranca en el mismo pointerdown (el celular solo deja usar el micrófono dentro del gesto del usuario).
-let micT = 0, micUI = null, micDict = false, micFin = null;
+// Gota: un toque abre/cierra el chat; mantenerla apretada dicta y al soltar abre el chat con lo dicho.
+// El dictado arranca a los 300 ms (como andaba en el iPhone); el soltar se escucha en todo el documento por si el celular cancela el toque.
+let micT = 0, micLargo = null;
 mic.addEventListener('contextmenu', e => e.preventDefault());
 mic.addEventListener('pointerdown', e => {
   e.preventDefault(); if (micT) return;
   micT = Date.now();
-  const abierto = $('#asis')?.classList.contains('on');
-  micDict = !abierto && asisDictar(txt => {
-    document.body.classList.remove('oyendo');
-    if (txt) { abrirAsistente(); asisEnviar(txt, true); }
-    else if (micFin === 'largo') { abrirAsistente(); toast('No te escuché. Probá de nuevo o escribí'); }
-  }, false, true);
-  micUI = setTimeout(() => { micUI = null; if (!micT) return; navigator.vibrate?.(12); mic.classList.add('on'); document.body.classList.add('oyendo'); $('#heard').hidden = false; if (!micDict) $('#heard').textContent = 'Escuchando…'; }, 280);
+  micLargo = setTimeout(() => {
+    micLargo = null; navigator.vibrate?.(12); mic.classList.add('on'); document.body.classList.add('oyendo'); $('#heard').hidden = false; $('#heard').textContent = 'Escuchando…';
+    if (!asisDictar(txt => { document.body.classList.remove('oyendo'); if (txt) { abrirAsistente(); asisEnviar(txt, true); } })) { mic.classList.remove('on'); document.body.classList.remove('oyendo'); $('#heard').hidden = true; abrirAsistente(); }
+  }, 300);
   const soltar = () => {
     ['pointerup', 'touchend', 'mouseup'].forEach(ev => document.removeEventListener(ev, soltar, true));
-    if (!micT) return;
-    const corto = Date.now() - micT < 280; micT = 0;
-    if (micUI) { clearTimeout(micUI); micUI = null; }
-    if (corto) {                                   // un toque: abre o cierra el chat
-      micFin = 'corto'; if (micDict) asisCancelar();
-      mic.classList.remove('on'); document.body.classList.remove('oyendo'); $('#heard').hidden = true;
-      return abierto ? asisCerrar() : abrirAsistente();
-    }
-    micFin = 'largo';
-    if (micDict) asisParar();                      // al soltar se corta y manda lo escuchado
-    else { mic.classList.remove('on'); document.body.classList.remove('oyendo'); $('#heard').hidden = true; abrirAsistente(); if (!SR) { toast('Tu celular no deja dictar acá: tocá la caja y usá el micrófono del teclado'); setTimeout(() => $('#asisT')?.focus(), 300); } }
+    if (!micT) return; micT = 0;
+    if (micLargo) { clearTimeout(micLargo); micLargo = null; return $('#asis')?.classList.contains('on') ? asisCerrar() : abrirAsistente(); }
+    asisParar();
   };
   ['pointerup', 'touchend', 'mouseup'].forEach(ev => document.addEventListener(ev, soltar, true));
 });
-function asisCancelar() { asisSoltar = true; const r = asisRec; asisRec = null; try { r && (r.onend = null, r.onresult = null, r.onerror = null, r.abort ? r.abort() : r.stop()); } catch (e) {} }
 
 
 // ── Mantener apretada una tarjeta
