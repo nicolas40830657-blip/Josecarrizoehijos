@@ -308,6 +308,7 @@ body.asisOn .pops,body.enEq .pops,body.oyendo .pops{display:none}
 .pop small{display:block;font-size:11px;color:var(--g600);font-weight:600;margin-bottom:1px}
 @keyframes popIn{from{opacity:0;transform:scale(.4) translateY(14px)}to{opacity:1;transform:none}}
 @keyframes popOut{to{opacity:0;transform:scale(.7) translateY(-8px)}}
+.pasos{margin:6px 0 10px;padding-left:20px;font-size:14px;line-height:1.45}.pasos li{margin:6px 0}
 .asRut{display:block;font-size:12px;font-weight:700;color:#1F63E8;text-transform:uppercase;letter-spacing:.4px;margin-bottom:4px}
 .rutF{border:1px solid var(--g200);border-radius:16px;padding:12px 14px;margin:10px 0}.rutF .sw{display:flex;align-items:center;gap:10px}
 .rutF input[type=checkbox]{-webkit-appearance:checkbox;appearance:auto;width:24px;height:24px;min-height:0;flex:none;margin:0;padding:0;border:0;box-shadow:none;accent-color:#1F63E8}.rutF .sw b{font-size:16px;color:var(--ink)}.rutF p{margin:4px 0 8px;font-size:13px;color:var(--g600)}.rutF .fila{display:flex;gap:8px}.rutF select{flex:1;margin:0}
@@ -2405,7 +2406,7 @@ function abrirAsistente() {
   let p = $('#asis');
   if (!p) {
     p = document.createElement('div'); p.id = 'asis';
-    p.innerHTML = `<div class="asTop"><b>✨ Asistente</b><span class="grow"></span><button class="btn sm sec" data-a="asisNuevo">Nueva</button><button class="asX" data-a="asisCerrar" aria-label="Cerrar">✕</button></div><div id="asisL"></div><div class="asBar"><textarea id="asisT" rows="1" placeholder="Escribí o mantené 🎤" oninput="this.style.height='auto';this.style.height=Math.min(this.scrollHeight,120)+'px'" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();asisEnviar()}"></textarea><button id="asisMic" class="asB" aria-label="Mantené apretado para hablar"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg></button><button class="asB env" data-a="asisEnv" aria-label="Enviar"><svg viewBox="0 0 24 24"><path d="M4 12l16-8-6 16-2-7z"/></svg></button></div>`;
+    p.innerHTML = `<div class="asTop"><b>✨ Asistente</b><span class="grow"></span><button class="asX" data-a="micHoja" aria-label="Permiso del micrófono" title="Micrófono">🎤</button><button class="btn sm sec" data-a="asisNuevo">Nueva</button><button class="asX" data-a="asisCerrar" aria-label="Cerrar">✕</button></div><div id="asisL"></div><div class="asBar"><textarea id="asisT" rows="1" placeholder="Escribí o mantené 🎤" oninput="this.style.height='auto';this.style.height=Math.min(this.scrollHeight,120)+'px'" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();asisEnviar()}"></textarea><button id="asisMic" class="asB" aria-label="Mantené apretado para hablar"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg></button><button class="asB env" data-a="asisEnv" aria-label="Enviar"><svg viewBox="0 0 24 24"><path d="M4 12l16-8-6 16-2-7z"/></svg></button></div>`;
     document.body.appendChild(p);
     const m2 = p.querySelector('#asisMic'); let t2 = 0;
     m2.addEventListener('contextmenu', e => e.preventDefault());
@@ -2418,9 +2419,52 @@ function abrirAsistente() {
 function asisCerrar() { asisParar(); $('#asis')?.classList.remove('on'); document.body.classList.remove('asisOn'); }
 function asisParar() { asisSoltar = true; try { asisRec && asisRec.stop(); } catch (e) {} }
 // Dictado: empieza al apretar, se corta al soltar y manda lo escuchado. enTexto = escribe en la caja del chat.
-let asisSoltar = false;
+let asisSoltar = false, micError = null;
+// ── Permiso del micrófono: cartel con botón para que el celular/iPad muestre "¿Permitir?"
+const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const APPINST = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+function hojaMic(err) {
+  asisCerrar();
+  sheet(`<h2>🎤 Activá el micrófono</h2><p class="sub">Para hablarle al asistente manteniendo apretada la gota, la app necesita permiso para usar el micrófono${IOS ? ' y el dictado' : ''}.</p>
+    <button class="btn" data-a="micPermitir">🎤 Permitir micrófono</button><p class="note" id="micEstado" style="margin-top:10px">Tocá el botón y, cuando aparezca el aviso, elegí <b>Permitir</b>.</p>
+    <div id="micAyuda" ${err === 'service-not-allowed' ? '' : 'hidden'}>${micAyudaHTML()}</div>`);
+}
+function micAyudaHTML() {
+  return IOS ? `<h3>Si no aparece el aviso o sigue sin andar</h3><ol class="pasos">
+    <li><b>Dictado prendido:</b> Ajustes › General › Teclado › <b>Activar dictado</b>.</li>
+    <li><b>Siri prendido:</b> Ajustes › Siri (el dictado del navegador usa Siri).</li>
+    <li><b>Micrófono para Safari:</b> Ajustes › Apps › Safari › Micrófono › <b>Preguntar</b> o <b>Permitir</b>.</li>
+    ${APPINST ? '<li><b>Si lo negaste antes</b> en la app instalada: abrí <b>app.josecarrizoehijos.ar</b> en Safari, probá ahí y, si anda, borrá el ícono de la pantalla de inicio y volvé a agregarlo (Compartir › Agregar a inicio).</li>' : '<li>En Safari, tocá <b>aA</b> en la barra de dirección › Configuración del sitio › Micrófono › <b>Permitir</b>.</li>'}
+  </ol><p class="note">Mientras tanto podés tocar la caja de texto del chat y usar el micrófono del teclado.</p>`
+  : `<h3>Si no aparece el aviso</h3><ol class="pasos"><li>Tocá el candado 🔒 al lado de la dirección › Permisos › <b>Micrófono › Permitir</b>.</li><li>Volvé a la app y probá de nuevo.</li></ol>`;
+}
+async function micPermitir() {
+  const est = $('#micEstado'), ay = $('#micAyuda');
+  try {
+    const st = await navigator.mediaDevices.getUserMedia({ audio: true });
+    st.getTracks().forEach(t => t.stop());
+  } catch (e) {
+    est.innerHTML = '⚠️ El ' + (IOS ? 'iPad/iPhone' : 'navegador') + ' tiene el micrófono <b>bloqueado</b> para la app. Seguí estos pasos:'; ay.hidden = false; ay.innerHTML = micAyudaHTML(); return;
+  }
+  if (!SR) { est.innerHTML = '✅ Micrófono permitido, pero este ' + (IOS ? 'iPad/iPhone no tiene dictado dentro de la app instalada.' : 'navegador no tiene dictado.'); ay.hidden = false; ay.innerHTML = micAyudaHTML(); return; }
+  // Pide también el permiso de dictado (en iPhone/iPad es otro aviso) dentro del mismo toque
+  est.textContent = 'Probando el dictado… decí algo 🎙️';
+  let ok = false, fallo = null;
+  try {
+    const r = new SR(); r.lang = 'es-AR'; r.interimResults = true;
+    r.onstart = () => { ok = true; };
+    r.onresult = () => { ok = true; };
+    r.onerror = ev => { fallo = ev.error; };
+    r.onend = () => {
+      if (fallo && fallo !== 'no-speech' && fallo !== 'aborted') { est.innerHTML = '⚠️ El dictado sigue bloqueado (' + esc(fallo) + '). Seguí estos pasos:'; ay.hidden = false; ay.innerHTML = micAyudaHTML(); return; }
+      micError = null; est.innerHTML = '✅ ¡Listo! Ya podés mantener apretada la gota y hablarle.'; navigator.vibrate?.(20);
+      setTimeout(() => { if ($('#micEstado')) closeSheet(); }, 1800);
+    };
+    r.start(); setTimeout(() => { try { r.stop(); } catch (e) {} }, 2500);
+  } catch (e) { est.innerHTML = '⚠️ No pude probar el dictado. Seguí estos pasos:'; ay.hidden = false; ay.innerHTML = micAyudaHTML(); }
+}
 function asisDictar(alTerminar, enTexto) {
-  if (!SR) { toast('Este navegador no tiene dictado: tocá la caja de texto y usá el micrófono del teclado.'); if (enTexto) $('#asisT')?.focus(); return false; }
+  if (!SR) { setTimeout(() => hojaMic('sin-dictado'), 350); return false; }
   if (asisRec) return false;
   const t = enTexto ? $('#asisT') : null, base = t ? t.value.trim() : '';
   let oido = '';
@@ -2429,7 +2473,7 @@ function asisDictar(alTerminar, enTexto) {
     const r = new SR(); asisRec = r; r.lang = 'es-AR'; r.interimResults = true; r.continuous = true;
     r.onstart = () => { if (asisSoltar) try { r.stop(); } catch (e) {} };
     r.onresult = ev => { oido = [...ev.results].map(x => x[0].transcript).join(' ').replace(/\s+/g, ' ').trim(); if (t) t.value = (base ? base + ' ' : '') + oido; else $('#heard').textContent = oido || 'Escuchando…'; };
-    r.onerror = ev => { if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') toast('Permití el micrófono para usar la voz (o usá el micrófono del teclado)'); };
+    r.onerror = ev => { if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed' || ev.error === 'audio-capture') { micError = ev.error; setTimeout(() => hojaMic(ev.error), 350); } };
     r.onend = () => { asisRec = null; document.body.classList.remove('oyendo'); $('#asisMic')?.classList.remove('on'); mic.classList.remove('on'); $('#heard').hidden = true; const txt = t ? t.value.trim() : oido; if (alTerminar) alTerminar(txt); };
     r.start();
     return true;
@@ -2748,6 +2792,8 @@ async function act(e) {
     case 'asisEj': return asisEnviar(d.id);
     case 'asisCerrar': return asisCerrar();
     case 'abrirAsis': return abrirAsistente();
+    case 'micPermitir': return micPermitir();
+    case 'micHoja': return hojaMic();
     case 'rutinas': return hojaRutinas();
     case 'rutGuardar': return rutGuardar(d.id);
     case 'rutProbar': return rutProbar(d.id);
