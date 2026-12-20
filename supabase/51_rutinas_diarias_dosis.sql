@@ -1,0 +1,3 @@
+-- 51: rutinas diarias (buen_dia 7:00 y cierre_dia 20:00, lunes a sábado), columna rutinas.frecuencia,
+-- rutina_cron/rutina_programar con frecuencia, y productos.dosis / dosis_revisada (ficha para el asistente).
+-- Aplicada el 20/12/2026 desde el conector de Supabase (ver historial de migraciones: rutinas_diarias_dosis).

@@ -2,6 +2,8 @@
 // - preparar_semana (domingo a la tarde): lo agendado para la semana que viene, clientes atrasados, pedidos y trabajos.
 // - mi_semana (sábado): lo que hizo en la semana, comparado con la anterior.
 // - mi_mes (día 1): cierre personal del mes (visitas, objetivo, clientes nuevos, trabajos).
+// - buen_dia (lunes a sábado a la mañana): ruta del día, pedidos para llevar, trabajos y clima con un consejo.
+// - cierre_dia (lunes a sábado a la noche): lo que falta registrar de hoy (sin IA). Si está todo, no manda nada.
 // Cada aviso queda en asistente_avisos: la app lo muestra en el chat del asistente (con tarjeta)
 // y sus "puntos" salen como mensajitos chiquitos de la gota.
 // Auth: header x-cron = secretario_config.clave_cron (cron, para todos o {"para": id}),
@@ -63,7 +65,52 @@ type D = Awaited<ReturnType<typeof cargar>>;
 const enTrabajo = (t: any, id: string) => t.responsable_id === id || t.piletero_id === id || (Array.isArray(t.equipo) && t.equipo.some((e: any) => (e?.id || e) === id));
 const nombreTrabajo = (d: D, t: any) => `${t.titulo || t.tipo} · ${d.cli.get(t.cliente_id)?.nombre || t.nombre || ""}`.replace(/ · $/, "");
 
+// ── Clima de Mar del Plata (Open-Meteo, gratis y sin clave) ──
+const CIELO: Record<number, string> = { 0: "despejado", 1: "mayormente despejado", 2: "parcialmente nublado", 3: "nublado", 45: "niebla", 48: "niebla", 51: "llovizna", 53: "llovizna", 55: "llovizna fuerte", 61: "lluvia débil", 63: "lluvia", 65: "lluvia fuerte", 80: "chaparrones", 81: "chaparrones", 82: "chaparrones fuertes", 95: "tormenta", 96: "tormenta con granizo", 99: "tormenta con granizo" };
+async function clima() {
+  try {
+    const r = await fetch("https://api.open-meteo.com/v1/forecast?latitude=-38.0055&longitude=-57.5426&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,wind_speed_10m_max,uv_index_max,weather_code&timezone=America%2FArgentina%2FBuenos_Aires&forecast_days=2");
+    const d = (await r.json()).daily;
+    return { cielo: CIELO[d.weather_code[0]] || "variable", maxima: Math.round(d.temperature_2m_max[0]), minima: Math.round(d.temperature_2m_min[0]), lluvia_probabilidad: d.precipitation_probability_max[0], lluvia_mm: d.precipitation_sum[0], viento_kmh: Math.round(d.wind_speed_10m_max[0]), uv: d.uv_index_max[0], manana: { cielo: CIELO[d.weather_code[1]] || "variable", maxima: Math.round(d.temperature_2m_max[1]), lluvia_probabilidad: d.precipitation_probability_max[1] } };
+  } catch (_) { return null; }
+}
+
 // ── Datos de cada rutina para una persona ──
+const visitasDe = (d: D, p: any, k: string) => d.visitas.filter((v) => d.cli.has(v.cliente_id) && (v.piletero_id || d.cli.get(v.cliente_id)?.piletero_id) === p.id && tocaEl(v, k))
+  .map((v) => ({ cliente_id: v.cliente_id, cliente: d.cli.get(v.cliente_id).nombre, hora: v.hora ? String(v.hora).slice(0, 5) : null })).sort((a, b) => (a.hora || "99").localeCompare(b.hora || "99"));
+const pedidosDe = (d: D, p: any) => d.pedidos.filter((x) => x.lleva_id === p.id || (!x.lleva_id && d.cli.get(x.cliente_id)?.piletero_id === p.id))
+  .map((x) => ({ cliente: d.cli.get(x.cliente_id)?.nombre || "cliente", estado: x.estado, entrega: x.entrega, productos: (x.items || []).map((i: any) => `${i.n} × ${i.nombre}`).join(", ") }));
+
+function buenDia(d: D, p: any, cl: any) {
+  const vis = visitasDe(d, p, d.h).map(({ cliente, hora }) => ({ cliente, hora }));
+  const ped = pedidosDe(d, p).filter((x) => !x.entrega || x.entrega <= d.h);
+  const tra = d.trabajos.filter((t) => t.estado === "programado" && t.fecha === d.h && enTrabajo(t, p.id)).map((t) => ({ trabajo: nombreTrabajo(d, t), hora: t.hora ? String(t.hora).slice(0, 5) : null }));
+  const datos = { hoy: `${DLARGO[dsem(d.h)]} ${dm(d.h)}`, visitas: vis, pedidos_para_llevar: ped, trabajos: tra, clima_mar_del_plata: cl };
+  const tarjeta = {
+    titulo: "Tu día", subtitulo: `${lindo(p.nombre)} · ${DLARGO[dsem(d.h)]} ${dm(d.h)}${cl ? ` · ${cl.cielo}` : ""}`,
+    kpis: [{ t: "Visitas", v: vis.length }, { t: "Pedidos para llevar", v: ped.length }, ...(cl ? [{ t: "Máxima", v: `${cl.maxima}°` }, { t: "Lluvia", v: `${cl.lluvia_probabilidad}%`, alerta: cl.lluvia_probabilidad >= 70 }] : [{ t: "Trabajos", v: tra.length }])],
+    barras: [],
+    listas: [
+      ...(vis.length ? [{ titulo: "Ruta de hoy", items: vis.map((x) => `${x.hora || "—"} · ${x.cliente}`) }] : []),
+      ...(tra.length ? [{ titulo: "Trabajos", items: tra.map((x) => `${x.hora || "—"} · ${x.trabajo}`) }] : []),
+      ...(ped.length ? [{ titulo: "Llevar", items: ped.map((x) => `${x.cliente}: ${x.productos}`) }] : []),
+    ],
+  };
+  return { datos, tarjeta, hay: vis.length + ped.length + tra.length > 0, titulo: "Buen día" };
+}
+
+function cierreDia(d: D, p: any) {
+  const hechos = new Set(d.realizadas.filter((r) => r.fecha === d.h).map((r) => r.cliente_id));
+  const faltan = visitasDe(d, p, d.h).filter((v) => !hechos.has(v.cliente_id));
+  const tra = d.trabajos.filter((t) => t.estado === "programado" && t.fecha <= d.h && t.fecha >= mas(d.h, -7) && enTrabajo(t, p.id)).map((t) => nombreTrabajo(d, t));
+  const n = faltan.length + tra.length;
+  const texto = n
+    ? `Antes de cerrar el día 🌙 te falta${n > 1 ? "n" : ""} registrar:\n${faltan.map((v) => `• Visita a ${v.cliente}${v.hora ? ` (${v.hora})` : ""}`).join("\n")}${faltan.length && tra.length ? "\n" : ""}${tra.map((t) => `• Trabajo: ${t}`).join("\n")}\nSi ya fuiste, marcala en el mapa o decímelo: "pasé por ${faltan[0]?.cliente || "…"}". Si no fuiste, reprogramala así no queda colgada. ¡Gracias! 🙌`
+    : "✅ ¡Tenés todo registrado hoy! Buen descanso 🌙";
+  const puntos = [...faltan.slice(0, 3).map((v) => `📝 Falta registrar: ${v.cliente}`.slice(0, 50)), ...tra.slice(0, 1).map((t) => `🔧 Trabajo sin cerrar: ${t}`.slice(0, 50))].slice(0, 4);
+  return { datos: { faltan, trabajos: tra }, tarjeta: null, hay: n > 0, titulo: n ? "Te falta registrar" : "Cierre del día", texto, puntos: puntos.length ? puntos : ["✅ Todo registrado hoy"] };
+}
+
 function prepararSemana(d: D, p: any) {
   const dias = Array.from({ length: 7 }, (_, i) => mas(d.h, i + 1));
   const agenda = dias.map((k) => ({
@@ -138,6 +185,8 @@ function miMes(d: D, p: any, mesPedido?: string) {
 const PEDIDO: Record<string, string> = {
   preparar_semana: "Es domingo a la tarde. Ayudalo a preparar la semana que arranca mañana: cuántas visitas tiene y qué días está más cargado, los clientes a los que hace rato no va (nombralos), los pedidos para llevar y los trabajos. Cerrá con ánimo para el lunes.",
   mi_semana: "Es sábado. Felicitalo por la semana con lo que hizo de verdad (visitas, comparación con la semana pasada a la misma altura, avance del mes contra su objetivo si tiene). Si bajó, decilo con buena onda y sin retar. Deseale buen fin de semana.",
+  buen_dia: "Es la mañana. Saludalo con buena onda y en 2 a 4 líneas: cuántas visitas tiene hoy (y el orden si hay horarios), qué pedidos tiene que llevar y los trabajos. Usá el clima de Mar del Plata para UN consejo concreto de piletas: calor fuerte o UV alto = más cloro y revisar el nivel al final del día; lluvia fuerte = después medir pH y cloro y hacer retrolavado; viento fuerte = limpiar skimmer y prefiltro por las hojas; si llueve todo el día, sugerí reprogramar. Si no hay datos de clima, no lo menciones. En los puntos poné la primera visita, lo que tiene que llevar y el consejo del clima.",
+  cierre_dia: "",
   mi_mes: "Es el cierre de su mes. Contale cómo le fue (visitas, comparación con el mes anterior, objetivo si tiene, clientes nuevos, trabajos) y motivalo para el mes que empieza.",
 };
 const SISTEMA = `Sos el asistente de la app de José Carrizo e Hijos (mantenimiento de piletas, Mar del Plata) y le escribís en privado a una persona del equipo. Español rioplatense, cálido y cercano, como un compañero que te da una mano; tuteá (vos). Nada de plata ni montos. No inventes nada que no esté en los datos; las comparaciones son siempre con la semana o el mes anterior, nunca con el año pasado.
@@ -145,13 +194,13 @@ Respondé SOLO un JSON válido, sin texto alrededor: {"texto": "...", "puntos": 
 - "texto": 3 a 6 líneas cortas separadas por \\n, con algún emoji. Empezá saludando por el nombre.
 - "puntos": 2 a 4 mensajitos MUY cortos (máximo 50 caracteres cada uno), cada uno empieza con un emoji y dice un dato concreto o un recordatorio (ej: "📅 Mañana tenés 6 visitas", "⏰ Hace 23 días que no vas a Pérez"). Se muestran de a uno saliendo de un ícono.`;
 
-async function redactar(key: string | undefined, rutina: string, p: any, datos: any) {
+async function redactar(key: string | undefined, rutina: string, p: any, datos: any, hoy = hoyAR()) {
   const nombre = lindo(p.nombre);
   if (key) {
     try {
       const r = await fetch("https://api.anthropic.com/v1/messages", {
         method: "POST", headers: { "content-type": "application/json", "x-api-key": key, "anthropic-version": "2023-06-01" },
-        body: JSON.stringify({ model: Deno.env.get("PARTE_MODELO") || "claude-haiku-5-5", max_tokens: 1500, thinking: { type: "disabled" }, system: SISTEMA, messages: [{ role: "user", content: `${PEDIDO[rutina]}\nSe llama ${nombre}. Hoy es ${DLARGO[dsem(hoyAR())]} ${dm(hoyAR())}.\nDatos:\n${JSON.stringify(datos)}` }] }),
+        body: JSON.stringify({ model: Deno.env.get("PARTE_MODELO") || "claude-haiku-5-5", max_tokens: 1500, thinking: { type: "disabled" }, system: SISTEMA, messages: [{ role: "user", content: `${PEDIDO[rutina]}\nSe llama ${nombre}. Hoy es ${DLARGO[dsem(hoy)]} ${dm(hoy)}.\nDatos:\n${JSON.stringify(datos)}` }] }),
       });
       const j = await r.json();
       const t = (j.content || []).filter((b: any) => b.type === "text").map((b: any) => b.text).join("");
@@ -175,7 +224,7 @@ Deno.serve(async (req) => {
   try {
     const body = await req.json().catch(() => ({}));
     const rutina = String(body?.rutina || "");
-    if (!PEDIDO[rutina]) return json({ error: "rutina desconocida" }, 400);
+    if (!(rutina in PEDIDO)) return json({ error: "rutina desconocida" }, 400);
     const cfg = await sb.from("secretario_config").select("clave_cron").eq("id", 1).single();
     let soloYo: string | null = null;
     if (!(cfg.data?.clave_cron && req.headers.get("x-cron") === cfg.data.clave_cron)) {
@@ -188,19 +237,22 @@ Deno.serve(async (req) => {
       if (r.data && !r.data.activa && !body?.forzar) return json({ ok: true, apagada: true });
     }
     const d = await cargar();
+    if (body?.vista && /^\d{4}-\d{2}-\d{2}$/.test(String(body?.fecha || ""))) d.h = body.fecha;   // solo para probar
+    const cl = rutina === "buen_dia" ? await clima() : null;
     const para = soloYo || body?.para || null;
     const gente = d.perfiles.filter((p) => p.activo !== false && (!para || p.id === para));
     if (soloYo && !gente.length) return json({ error: "no sos del equipo" }, 403);
     const key = Deno.env.get("ANTHROPIC_API_KEY");
     const res: any[] = [];
     for (const p of gente) {
-      const x = rutina === "preparar_semana" ? prepararSemana(d, p) : rutina === "mi_semana" ? miSemana(d, p) : miMes(d, p, body?.mes);
+      const x: any = rutina === "preparar_semana" ? prepararSemana(d, p) : rutina === "mi_semana" ? miSemana(d, p) : rutina === "buen_dia" ? buenDia(d, p, cl) : rutina === "cierre_dia" ? cierreDia(d, p) : miMes(d, p, body?.mes);
       if (!x.hay && !soloYo) { res.push({ persona: lindo(p.nombre), salteado: "sin datos" }); continue; }
-      const r = await redactar(key, rutina, p, x.datos);
+      const r = rutina === "cierre_dia" ? { texto: x.texto, puntos: x.puntos, uso: null } : await redactar(key, rutina, p, x.datos, d.h);
       if (body?.vista) { res.push({ persona: lindo(p.nombre), titulo: x.titulo, ...r, tarjeta: x.tarjeta }); continue; }
       const ins = await sb.from("asistente_avisos").insert({ usuario_id: p.id, rutina, titulo: x.titulo, texto: r.texto, puntos: r.puntos, tarjeta: x.tarjeta }).select("id").single();
       if (ins.error) { res.push({ persona: lindo(p.nombre), error: ins.error.message }); continue; }
-      if (!soloYo && body?.aviso !== false) await sb.rpc("avisar_usuario", { p_para: p.id, p_titulo: `✨ ${x.titulo}`, p_cuerpo: r.puntos[0] || r.texto.split("\n")[0], p_url: "index.html#asistente=1" });
+      const cuerpo = rutina === "cierre_dia" ? `${x.datos.faltan.length + x.datos.trabajos.length} cosa(s) de hoy: ${[...x.datos.faltan.map((v: any) => v.cliente), ...x.datos.trabajos].join(", ")}` : (r.puntos[0] || r.texto.split("\n")[0]);
+      if (!soloYo && body?.aviso !== false) await sb.rpc("avisar_usuario", { p_para: p.id, p_titulo: `${rutina === "cierre_dia" ? "📝" : rutina === "buen_dia" ? "☀️" : "✨"} ${x.titulo}`, p_cuerpo: cuerpo, p_url: "index.html#asistente=1" });
       res.push({ persona: lindo(p.nombre), id: ins.data.id, puntos: r.puntos });
     }
     return json({ ok: true, rutina, res });
