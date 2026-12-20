@@ -309,6 +309,15 @@ body.asisOn .pops,body.enEq .pops,body.oyendo .pops{display:none}
 @keyframes popIn{from{opacity:0;transform:scale(.4) translateY(14px)}to{opacity:1;transform:none}}
 @keyframes popOut{to{opacity:0;transform:scale(.7) translateY(-8px)}}
 .pasos{margin:6px 0 10px;padding-left:20px;font-size:14px;line-height:1.45}.pasos li{margin:6px 0}
+.asYo{display:flex;align-items:center;gap:10px;border:0;background:none;padding:0;text-align:left;color:var(--ink);cursor:pointer;min-width:0}
+.asYo b{display:block;font-size:16px;line-height:1.15}.asYo small{display:block;font-size:11.5px;color:var(--g600);font-weight:500}
+.asAv{position:relative;flex:none;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;box-shadow:0 0 0 2px #fff,0 0 0 4px #5aa2ff55}
+.asAv i{position:absolute;right:-4px;bottom:-4px;font-style:normal;line-height:1;background:#fff;border-radius:50%;padding:1px;box-shadow:0 1px 3px #0b254533}
+.asVacio .asAv{margin:6px auto 10px}
+.asQuien{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--g600);margin:8px 0 3px 2px}
+.asSug{display:flex;gap:6px;overflow-x:auto;padding:8px 12px 2px;scrollbar-width:none;-webkit-overflow-scrolling:touch}.asSug::-webkit-scrollbar{display:none}
+.asSug .chip{flex:none;white-space:nowrap;font-size:13px;padding:6px 12px;margin:0}
+.chip.at{background:#FFF6DB;border-color:#F2D27A}.chip.mas{background:none;border-style:dashed}
 .asRut{display:block;font-size:12px;font-weight:700;color:#1F63E8;text-transform:uppercase;letter-spacing:.4px;margin-bottom:4px}
 .rutF{border:1px solid var(--g200);border-radius:16px;padding:12px 14px;margin:10px 0}.rutF .sw{display:flex;align-items:center;gap:10px}
 .rutF input[type=checkbox]{-webkit-appearance:checkbox;appearance:auto;width:24px;height:24px;min-height:0;flex:none;margin:0;padding:0;border:0;box-shadow:none;accent-color:#1F63E8}.rutF .sw b{font-size:16px;color:var(--ink)}.rutF p{margin:4px 0 8px;font-size:13px;color:var(--g600)}.rutF .fila{display:flex;gap:8px}.rutF select{flex:1;margin:0}
@@ -367,7 +376,7 @@ body.asisOn #mic svg{display:none}body.asisOn #mic::after{content:'✕';font-siz
 .stats small{display:block;color:var(--g600);font-size:12px;letter-spacing:-.12px}
 .stats b{display:block;font-size:21px;line-height:1.19;font-weight:600;letter-spacing:.231px;margin-top:2px}
 .num{text-align:right}.num b{font-size:17px}.num small{font-size:12px;color:var(--g600)}
-#sh{position:fixed;inset:0;z-index:1000;display:none}
+#sh{position:fixed;inset:0;z-index:1300;display:none}
 #sh.on{display:block}
 .scrim{position:absolute;inset:0;background:#00000052}
 .panel{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:18px 18px 0 0;padding:8px 20px calc(24px + env(safe-area-inset-bottom));max-height:88%;overflow:auto;animation:up .22s ease-out}
@@ -2337,9 +2346,9 @@ const asisGuardar = () => { try { localStorage.setItem(ASK(), JSON.stringify(ASI
 function asisHTML() {
   const l = asisCargar();
   const det = d => d && typeof d === 'object' ? Object.entries(d).filter(([k, v]) => v != null && v !== '' && !(Array.isArray(v) && !v.length)).map(([k, v]) => `<div><span>${esc(k.replace(/_/g, ' '))}</span><b>${esc(Array.isArray(v) ? v.join(' · ') : typeof v === 'object' ? JSON.stringify(v) : String(v))}</b></div>`).join('') : '';
-  return (l.length ? '' : `<div class="asVacio"><b>¿Qué necesitás?</b><p>Escribime o mantené apretado 🎤 para hablar. Por ejemplo:</p>${['Pasé por York, agua clara, puse 2 de cloro', 'Agendá a Laura Gómez el jueves a las 10, todas las semanas', 'Anotale a Luis Nicoleti 2 kits básicos para el martes', '¿Qué visitas tengo hoy?'].map(x => `<button class="chip" data-a="asisEj" data-id="${esc(x)}">${esc(x)}</button>`).join('')}</div>`) +
+  return (l.length ? '' : `<div class="asVacio">${asisAv(64)}<b>¡Hola ${esc(nombreLindo(S.me || {}))}! Soy ${esc(asisNombre())}</b><p>Tu secretario personal: te recuerdo cosas y registro lo que me digas. Escribime o mantené apretado 🎤. Para ahora te sugiero:</p>${sugChips(true)}</div>`) +
     l.map((m, i) => m.role === 'user' ? `<div class="asM yo">${m.voz ? '<small>🎤 por voz</small>' : ''}${esc(m.content)}</div>`
-      : `<div class="asM el">${m.titulo ? `<b class="asRut">✨ ${esc(m.titulo)}</b>` : ''}${m.error ? '⚠️ ' : ''}${esc(m.content).replace(/\n/g, '<br>')}</div>` + (m.paneles || []).map((pn, j) => `<div class="asPanel"><img class="tarjetaImg" alt="${esc(pn.titulo || 'Panel')}" src="${tarjetaURL(pn)}"><button class="btn sm sec" data-a="tarjComp" data-id="as|${i}|${j}">📤 Compartir imagen</button></div>`).join('') + (m.pend || []).map((p, j) => `<div class="asCard ${p.estado || ''}"><b>${esc(p.resumen || p.tool)}</b><div class="asDet">${det(p.detalle)}</div>${p.estado === 'ok' ? `<small class="ok">✓ ${esc(p.okTxt || 'Guardado')}</small>` : p.estado === 'no' ? '<small>Descartado</small>' : p.estado === 'err' ? `<small class="bad">${esc(p.error || 'No se pudo guardar')}</small><button class="btn sm" data-a="asisOk" data-id="${i}|${j}">Reintentar</button>` : `<div class="asBtns"><button class="btn sm" data-a="asisOk" data-id="${i}|${j}">${p.si || '✅ Confirmar'}</button>${p.alt ? `<button class="btn sm sec" data-a="asisAlt" data-id="${i}|${j}">${esc(p.alt.label)}</button>` : `<button class="btn sm sec" data-a="asisNo" data-id="${i}|${j}">Descartar</button>`}</div>`}</div>`).join('') + (m.todas && (m.pend || []).filter(p => !p.estado || p.estado === 'err').length > 1 ? `<button class="btn sm" style="margin:2px 0 8px" data-a="asisTodas" data-id="${i}">✅ Las hice todas: registrarlas</button>` : '')).join('') +
+      : (i === 0 || l[i - 1].role === 'user' ? `<div class="asQuien">${asisAv(20)}<span>${esc(asisNombre())}</span></div>` : '') + `<div class="asM el">${m.titulo ? `<b class="asRut">✨ ${esc(m.titulo)}</b>` : ''}${m.error ? '⚠️ ' : ''}${esc(m.content).replace(/\n/g, '<br>')}</div>` + (m.paneles || []).map((pn, j) => `<div class="asPanel"><img class="tarjetaImg" alt="${esc(pn.titulo || 'Panel')}" src="${tarjetaURL(pn)}"><button class="btn sm sec" data-a="tarjComp" data-id="as|${i}|${j}">📤 Compartir imagen</button></div>`).join('') + (m.pend || []).map((p, j) => `<div class="asCard ${p.estado || ''}"><b>${esc(p.resumen || p.tool)}</b><div class="asDet">${det(p.detalle)}</div>${p.estado === 'ok' ? `<small class="ok">✓ ${esc(p.okTxt || 'Guardado')}</small>` : p.estado === 'no' ? '<small>Descartado</small>' : p.estado === 'err' ? `<small class="bad">${esc(p.error || 'No se pudo guardar')}</small><button class="btn sm" data-a="asisOk" data-id="${i}|${j}">Reintentar</button>` : `<div class="asBtns"><button class="btn sm" data-a="asisOk" data-id="${i}|${j}">${p.si || '✅ Confirmar'}</button>${p.alt ? `<button class="btn sm sec" data-a="asisAlt" data-id="${i}|${j}">${esc(p.alt.label)}</button>` : `<button class="btn sm sec" data-a="asisNo" data-id="${i}|${j}">Descartar</button>`}</div>`}</div>`).join('') + (m.todas && (m.pend || []).filter(p => !p.estado || p.estado === 'err').length > 1 ? `<button class="btn sm" style="margin:2px 0 8px" data-a="asisTodas" data-id="${i}">✅ Las hice todas: registrarlas</button>` : '')).join('') +
     (asisOcupado ? '<div class="asM el asPens"><i></i><i></i><i></i></div>' : '');
 }
 // ── Rutinas: avisos personales del asistente (Prepará tu semana, Tu semana, Tu mes)
@@ -2369,7 +2378,7 @@ async function cargarAvisos() {
   const n = $('#micN'); if (n) { n.hidden = !avisPend.length; n.textContent = avisPend.length; }
   $('#mic')?.classList.toggle('hay', !!avisPend.length);
   // Los puntos salen como mensajitos de la gota (una vez por sesión cada aviso nuevo)
-  for (const a of avisPend) if (!avisPopeados.has(a.id)) { avisPopeados.add(a.id); (a.puntos || []).slice(0, 4).forEach(t => pop('A', `<small>✨ ${esc(a.titulo)}</small>${esc(t)}`, 'abrirAsis')); }
+  for (const a of avisPend) if (!avisPopeados.has(a.id)) { avisPopeados.add(a.id); (a.puntos || []).slice(0, 4).forEach(t => pop('A', `<small>${esc(asisNombre())} · ${esc(a.titulo)}</small>${esc(t)}`, 'abrirAsis')); }
 }
 const avisPopeados = new Set();
 const fechaCorta = k => k ? k.slice(8, 10) + '/' + k.slice(5, 7) : '';
@@ -2414,12 +2423,83 @@ async function rutProbar(t) {
   if (r.error || j.error) return toast('No se pudo: ' + (j.error || r.error?.message || 'error'));
   closeSheet(); await cargarAvisos(); toast('✨ Te llegó a la gota');
 }
-function asisPintar() { const b = $('#asisL'); if (!b) return; b.innerHTML = asisHTML(); b.scrollTop = b.scrollHeight; b.querySelectorAll('img').forEach(im => { im.onload = () => { b.scrollTop = b.scrollHeight; }; }); }
+// ── Tu secretario personal: nombre ("Nico 2") y la foto de perfil de cada uno
+const NOMB = { jose: 'José', sofia: 'Sofi', nicolas: 'Nico', nico: 'Nico', lucas: 'Lucas', luks: 'Luks', viviana: 'Vivi', mariano: 'Mariano', maria: 'María', juan: 'Juan', pablo: 'Pablo', martin: 'Martín' };
+function nombreLindo(p) {
+  const s0 = String(p?.nombre || '').trim(); if (!s0) return '';
+  const b = s0.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f\d_.]/g, '');
+  for (const [k, v] of Object.entries(NOMB)) if (b.includes(k)) return v;
+  return s0.split(/\s+/)[0].replace(/\d+/g, '');
+}
+const ASN = () => 'jch-asisnom-' + (S.me ? S.me.id : 'x');
+function asisNombre() { try { const g = localStorage.getItem(ASN()); if (g) return g; } catch (e) {} return S.me ? (nombreLindo(S.me) || 'Tu') + ' 2' : 'Asistente'; }
+function asisAv(t) { const m = S.me || {}; return `<span class="asAv" style="width:${t}px;height:${t}px;font-size:${Math.round(t * .42)}px;background:${m.foto ? `center/cover url(${esc(m.foto)})` : col(m.id)}">${m.foto ? '' : esc((nombreLindo(m) || '?')[0])}<i style="font-size:${Math.max(9, Math.round(t * .3))}px">💧</i></span>`; }
+function asisRenombrar() {
+  sheet(`<h2>Tu secretario personal</h2><p class="sub">Ponele el nombre que quieras. Usa tu foto de perfil (la cambiás en Mi perfil).</p><div style="text-align:center;margin:8px 0 14px">${asisAv(84)}</div><label>Nombre<input id="asnN" maxlength="24" value="${esc(asisNombre())}"></label><button class="btn" data-a="asnOk">Guardar</button><button class="btn sec" data-a="asnDef">Volver a "${esc((nombreLindo(S.me) || 'Tu') + ' 2')}"</button>`);
+}
+// ── Sugerencias según el momento (hora, día, semana, mes y lo que quedó pendiente) + atajos propios
+const ATK = () => 'jch-atajos-' + (S.me ? S.me.id : 'x');
+const misAtajos = () => { try { return JSON.parse(localStorage.getItem(ATK()) || '[]'); } catch (e) { return []; } };
+function misVisitas(k) {
+  const d = new Date(k + 'T12:00');
+  return S.v.filter(v => {
+    const c = S.c.find(x => x.id === v.cliente_id); if (!c || (v.omitir || []).includes(k) || (v.piletero_id || c.piletero_id) !== S.me.id) return false;
+    const n = Math.round((d - new Date(v.fecha + 'T12:00')) / 864e5);
+    return v.repetir === 'semanal' ? n >= 0 && n % 7 === 0 : v.repetir === 'quincenal' ? n >= 0 && n % 14 === 0 : n === 0;
+  }).sort((a, b) => (a.hora || '99').localeCompare(b.hora || '99'));
+}
+function asisSug() {
+  if (!S.me) return [];
+  const out = [], add = (l, t) => { if (!out.some(x => x.t === t)) out.push({ l, t: t || l.replace(/^\S+\s/, '') }); };
+  const ahora = new Date(), h = ahora.getHours(), dw = ahora.getDay(), dia = ahora.getDate(), hoy = ymd(ahora), gest = isGestor();
+  const cn = id => (S.c.find(x => x.id === id) || {}).nombre || 'cliente';
+  const hecho = (cid, k) => S.r.some(r => r.cliente_id === cid && r.fecha === k);
+  const vh = misVisitas(hoy), falta = vh.filter(v => !hecho(v.cliente_id, hoy));
+  // Hoy
+  if (h < 12 && vh.length) add(`🗺️ Mi ruta de hoy (${vh.length})`, '¿Cuál es mi ruta de hoy?');
+  if (h >= 11 && falta.length) add(`✅ Pasé por ${cn(falta[0].cliente_id)}`, `Pasé por ${cn(falta[0].cliente_id)}`);
+  if (h >= 17 && falta.length > 1) add(`📝 Me faltan ${falta.length} de hoy`, '¿Qué visitas de hoy me faltan registrar?');
+  // Ayer sin registrar
+  let ay = new Date(ahora); ay.setDate(ay.getDate() - 1); if (ay.getDay() === 0) ay.setDate(ay.getDate() - 1);
+  const ka = ymd(ay), fa = misVisitas(ka).filter(v => !hecho(v.cliente_id, ka));
+  if (fa.length) add(`⏪ Ayer: ${cn(fa[0].cliente_id)} sin registrar`, `Registrá la visita de ayer a ${cn(fa[0].cliente_id)}`);
+  // Pedidos para llevar
+  const ped = (S.ped || []).filter(x => x.estado === 'confirmado' && (x.lleva_id === S.me.id || (!x.lleva_id && (S.c.find(c => c.id === x.cliente_id) || {}).piletero_id === S.me.id)));
+  if (ped.length) add(`🛒 Pedidos para llevar (${ped.length})`, '¿Qué pedidos tengo que llevar?');
+  // Cliente atrasado
+  const prog = new Set(S.v.filter(v => v.repetir !== 'no' || v.fecha >= hoy).map(v => v.cliente_id));
+  const atr = S.c.filter(c => c.piletero_id === S.me.id && prog.has(c.id)).map(c => { const u = S.r.filter(r => r.cliente_id === c.id).map(r => r.fecha).sort().pop(); return { c, d: u ? Math.round((new Date(hoy + 'T12:00') - new Date(u + 'T12:00')) / 864e5) : null }; }).filter(x => x.d != null && x.d > 14).sort((a, b) => b.d - a.d);
+  if (atr.length) add(`⏰ ${atr[0].c.nombre}: ${atr[0].d} días sin ir`, `Hace ${atr[0].d} días que no voy a ${atr[0].c.nombre}, ¿cuándo me toca? Agendala para mañana`);
+  // Semana y mes
+  if (dw === 0 || dw === 1) add('📅 ¿Qué tengo esta semana?');
+  if (dw === 5 || dw === 6) add('📊 Mostrame cómo me fue esta semana');
+  if (dia >= 26 || dia <= 2) add('📈 ¿Cómo vino el mes?', 'Mostrame cómo vino el mes');
+  // Coordinación y administración
+  if (gest) {
+    const nu = (S.ped || []).filter(x => x.estado === 'nuevo').length; if (nu) add(`📦 ${nu} pedido${nu > 1 ? 's' : ''} sin confirmar`, '¿Qué pedidos nuevos hay para confirmar?');
+    if (dw === 1 || S.me.rol === 'administrador') add('💰 ¿Quién tiene plata para rendir?');
+    if (dia <= 5) add('🧾 ¿Qué falta facturar este mes?');
+  }
+  // Una consulta de piletas distinta cada día
+  const pil = ['💧 Tengo el agua verde, ¿qué hago?', '🧪 ¿Cuánto cloro le pongo a una de 30 m³?', '☁️ El agua está turbia, ¿qué le pongo?', '⚖️ El pH está en 8, ¿cómo lo bajo?'];
+  add(pil[dia % pil.length]);
+  return out.slice(0, 7);
+}
+function sugChips(grande) {
+  const at = misAtajos().map(t => `<button class="chip at" data-a="asisEj" data-id="${esc(t)}">⭐ ${esc(t)}</button>`).join('');
+  return at + asisSug().map(x => `<button class="chip" data-a="asisEj" data-id="${esc(x.t)}">${esc(x.l)}</button>`).join('') + `<button class="chip mas" data-a="atajos" aria-label="Mis atajos">${grande ? '＋ Mis atajos' : '＋'}</button>`;
+}
+function hojaAtajos() {
+  const l = misAtajos();
+  sheet(`<h2>⭐ Mis atajos</h2><p class="sub">Frases que usás seguido. Aparecen primero en el chat de tu secretario: las tocás y se mandan.</p>${l.length ? l.map((t, i) => `<div class="row" style="display:flex;align-items:center;gap:8px;margin:6px 0"><span class="grow">${esc(t)}</span><button class="asX" data-a="atajoBorrar" data-id="${i}" aria-label="Borrar">✕</button></div>`).join('') : '<p class="note">Todavía no tenés atajos.</p>'}<label>Nuevo atajo<input id="atN" maxlength="120" placeholder="Ej: Pasé por York, agua clara"></label><button class="btn" data-a="atajoAgregar">Agregar</button>`);
+}
+function asisPintar() {
+  const sg = $('#asisSug'); if (sg) { const hay = asisCargar().length > 0; sg.hidden = !hay; if (hay) sg.innerHTML = sugChips(false); } const b = $('#asisL'); if (!b) return; b.innerHTML = asisHTML(); b.scrollTop = b.scrollHeight; b.querySelectorAll('img').forEach(im => { im.onload = () => { b.scrollTop = b.scrollHeight; }; }); }
 function abrirAsistente() {
   let p = $('#asis');
   if (!p) {
     p = document.createElement('div'); p.id = 'asis';
-    p.innerHTML = `<div class="asTop"><b>✨ Asistente</b><span class="grow"></span><button class="asX" data-a="micHoja" aria-label="Permiso del micrófono" title="Micrófono">🎤</button><button class="btn sm sec" data-a="asisNuevo">Nueva</button><button class="asX" data-a="asisCerrar" aria-label="Cerrar">✕</button></div><div id="asisL"></div><div class="asBar"><textarea id="asisT" rows="1" placeholder="Escribí o mantené 🎤" oninput="this.style.height='auto';this.style.height=Math.min(this.scrollHeight,120)+'px'" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();asisEnviar()}"></textarea><button id="asisMic" class="asB" aria-label="Mantené apretado para hablar"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg></button><button class="asB env" data-a="asisEnv" aria-label="Enviar"><svg viewBox="0 0 24 24"><path d="M4 12l16-8-6 16-2-7z"/></svg></button></div>`;
+    p.innerHTML = `<div class="asTop"><button class="asYo" data-a="asisRenombrar" aria-label="Cambiar el nombre de tu secretario">${asisAv(38)}<span><b id="asisNom">${esc(asisNombre())}</b><small>Tu secretario ✏️</small></span></button><span class="grow"></span><button class="asX" data-a="micHoja" aria-label="Permiso del micrófono" title="Micrófono">🎤</button><button class="btn sm sec" data-a="asisNuevo">Nueva</button><button class="asX" data-a="asisCerrar" aria-label="Cerrar">✕</button></div><div id="asisL"></div><div id="asisSug" class="asSug"></div><div class="asBar"><textarea id="asisT" rows="1" placeholder="Escribí o mantené 🎤" oninput="this.style.height='auto';this.style.height=Math.min(this.scrollHeight,120)+'px'" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();asisEnviar()}"></textarea><button id="asisMic" class="asB" aria-label="Mantené apretado para hablar"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg></button><button class="asB env" data-a="asisEnv" aria-label="Enviar"><svg viewBox="0 0 24 24"><path d="M4 12l16-8-6 16-2-7z"/></svg></button></div>`;
     document.body.appendChild(p);
     const m2 = p.querySelector('#asisMic'); let t2 = 0;
     m2.addEventListener('contextmenu', e => e.preventDefault());
@@ -2502,7 +2582,7 @@ async function asisEnviar(txt, voz) {
     let data;
     if (!sb) { await new Promise(r => setTimeout(r, 700)); data = { texto: 'Modo demo: así te respondería el asistente. Te dejo una vista previa para confirmar.', paneles: /mostr|resumen|mes|semana/i.test(txt) ? [{ titulo: 'Cómo viene el mes', subtitulo: 'Diciembre 2026 (demo)', kpis: [{ t: 'Visitas', v: 107 }, { t: 'Facturado', v: 5970405, dinero: true }, { t: 'Sin cobrar', v: 999825, dinero: true, alerta: true }, { t: 'Para rendir', v: 698448, dinero: true }], barras: [{ titulo: 'Visitas por piletero', items: [{ t: 'Luks', v: 38 }, { t: 'Sofía', v: 33 }, { t: 'José', v: 30 }, { t: 'Nico', v: 6 }] }], listas: [{ titulo: 'Stock por reponer', rojo: true, items: ['Alguicida: 0 (mín. 5)', 'Clarificador: 0 (mín. 5)'] }] }] : [], pendientes: [{ tool: 'registrar_visita', args: {}, resumen: 'Visita de mantenimiento en ' + (S.c[0]?.nombre || 'un cliente') + ' hoy', detalle: { nota: txt } }] }; }
     else {
-      const r = await sb.functions.invoke('asistente', { body: { texto: txt, historial: hist } });
+      const r = await sb.functions.invoke('asistente', { body: { texto: txt, historial: hist, nombre_asistente: asisNombre() } });
       if (r.error) { let m = r.error.message; try { const j = await r.error.context.json(); m = j.error || m; } catch (e) {} throw new Error(m); }
       data = r.data; if (data.error) throw new Error(data.error);
     }
@@ -2805,6 +2885,12 @@ async function act(e) {
     case 'asisEj': return asisEnviar(d.id);
     case 'asisCerrar': return asisCerrar();
     case 'abrirAsis': return abrirAsistente();
+    case 'asisRenombrar': return asisRenombrar();
+    case 'asnOk': { const v = $('#asnN').value.trim().slice(0, 24); try { v ? localStorage.setItem(ASN(), v) : localStorage.removeItem(ASN()); } catch (e) {} closeSheet(); if ($('#asisNom')) $('#asisNom').textContent = asisNombre(); asisPintar(); return toast('Listo, ahora me llamo ' + asisNombre()); }
+    case 'asnDef': { try { localStorage.removeItem(ASN()); } catch (e) {} closeSheet(); if ($('#asisNom')) $('#asisNom').textContent = asisNombre(); asisPintar(); return; }
+    case 'atajos': return hojaAtajos();
+    case 'atajoAgregar': { const v = $('#atN').value.trim(); if (!v) return toast('Escribí el atajo'); const l = misAtajos(); if (!l.includes(v)) l.unshift(v); try { localStorage.setItem(ATK(), JSON.stringify(l.slice(0, 8))); } catch (e) {} hojaAtajos(); return asisPintar(); }
+    case 'atajoBorrar': { const l = misAtajos(); l.splice(+d.id, 1); try { localStorage.setItem(ATK(), JSON.stringify(l)); } catch (e) {} hojaAtajos(); return asisPintar(); }
     case 'micPermitir': return micPermitir();
     case 'micHoja': return hojaMic();
     case 'rutinas': return hojaRutinas();

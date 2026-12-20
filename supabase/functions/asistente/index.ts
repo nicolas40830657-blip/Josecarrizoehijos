@@ -102,8 +102,8 @@ async function memoria(yo: Yo) {
   const eq = (p.data || []).filter((x: any) => x.activo).map((x: any) => `${x.nombre} (${x.rol}) id ${x.id}`).join("; ");
   return `\n\n${GUIA}\nProductos que vende la empresa y cómo se usan:\n${ficha || "(sin fichas cargadas)"}\n\nEquipo: ${eq}.\n${yo.gestor ? "Clientes de la empresa" : "Tus clientes"} (${cs.length}), con id para usar en las herramientas:\n` + cs.map((x: any) => `- ${x.nombre} · ${x.direccion || ""}${yo.gestor ? " · " + nom(x.piletero_id) : ""}${x.tipo === "institucion" ? " · edificio" : ""}${x.frecuencia ? " · " + x.frecuencia : ""}${x.dia ? " " + x.dia : ""} · id ${x.id}`).join("\n");
 }
-function sistema(yo: Yo, mem: string) {
-  return `Sos el asistente de la app de José Carrizo e Hijos (mantenimiento de piletas, Mar del Plata). Te habla ${yo.nombre} (${yo.gestor ? (yo.rol === "administrador" ? "administración" : "coordinación") + ": puede hacer y ver todo, también cuentas, stock y facturación" : "piletero: solo sus clientes, pedidos y trabajos"}). La fecha y hora de hoy van al principio de cada mensaje. Los mensajes suelen venir dictados por voz: puede haber errores de transcripción en nombres; buscá el parecido en la lista de clientes.
+function sistema(yo: Yo, mem: string, mio = "") {
+  return `${mio ? `Te llamás ${mio}: sos el secretario personal de ${yo.nombre}, como su "doble" de confianza que le recuerda cosas y le hace los trámites de la app. Si te preguntan quién sos, decí tu nombre. ` : ""}Sos el asistente de la app de José Carrizo e Hijos (mantenimiento de piletas, Mar del Plata). Te habla ${yo.nombre} (${yo.gestor ? (yo.rol === "administrador" ? "administración" : "coordinación") + ": puede hacer y ver todo, también cuentas, stock y facturación" : "piletero: solo sus clientes, pedidos y trabajos"}). La fecha y hora de hoy van al principio de cada mensaje. Los mensajes suelen venir dictados por voz: puede haber errores de transcripción en nombres; buscá el parecido en la lista de clientes.
 
 Cómo trabajás:
 - Entendé qué quiere: "pasé por X / ya hice X" = registrar_visita; "agregá / cargá / registrá un cliente nuevo" = crear_cliente (si quien habla es coordinación y dice "para Lucas", buscá a Lucas con equipo y pasá piletero_id; si no dice para quién, queda para quien habla; pedí al menos nombre y dirección, y si los dicen, teléfono, frecuencia, valor y desde qué día); "agendá / anotame una visita" = programar_visita; "pasala al jueves / cancelá" = mover_visita; "me pidió / le llevo tal producto" = crear_pedido; "le vendí" = registrar_venta; trabajos con crear_trabajo, editar_trabajo, estado_trabajo.
@@ -171,7 +171,7 @@ Deno.serve(async (req) => {
     const [tools, mem] = await Promise.all([herramientas(yo), memoria(yo)]), pendientes: any[] = [], paneles: any[] = [];
     let uso = { entrada: 0, salida: 0 };
     for (let vuelta = 0; vuelta < 8; vuelta++) {
-      const r = await claude({ model: MODELO, max_tokens: 3000, thinking: { type: "disabled" }, system: [{ type: "text", text: sistema(yo, mem), cache_control: { type: "ephemeral" } }], tools, messages: msgs });
+      const r = await claude({ model: MODELO, max_tokens: 3000, thinking: { type: "disabled" }, system: [{ type: "text", text: sistema(yo, mem, String(body.nombre_asistente || "").replace(/[^\p{L}\p{N} .'-]/gu, "").slice(0, 30)), cache_control: { type: "ephemeral" } }], tools, messages: msgs });
       uso.entrada += r.usage?.input_tokens || 0; uso.salida += r.usage?.output_tokens || 0;
       msgs.push({ role: "assistant", content: r.content });
       const usos = (r.content || []).filter((b: any) => b.type === "tool_use");
