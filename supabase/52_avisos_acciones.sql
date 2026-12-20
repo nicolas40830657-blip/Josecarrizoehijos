@@ -1,0 +1,1 @@
+-- 52: asistente_avisos.acciones jsonb (botones del cierre del día). Aplicada el 20/12/2026.

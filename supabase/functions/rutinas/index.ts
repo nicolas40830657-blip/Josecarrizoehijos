@@ -102,13 +102,20 @@ function buenDia(d: D, p: any, cl: any) {
 function cierreDia(d: D, p: any) {
   const hechos = new Set(d.realizadas.filter((r) => r.fecha === d.h).map((r) => r.cliente_id));
   const faltan = visitasDe(d, p, d.h).filter((v) => !hechos.has(v.cliente_id));
-  const tra = d.trabajos.filter((t) => t.estado === "programado" && t.fecha <= d.h && t.fecha >= mas(d.h, -7) && enTrabajo(t, p.id)).map((t) => nombreTrabajo(d, t));
+  const traT = d.trabajos.filter((t) => t.estado === "programado" && t.fecha <= d.h && t.fecha >= mas(d.h, -7) && enTrabajo(t, p.id));
+  const tra = traT.map((t) => nombreTrabajo(d, t));
   const n = faltan.length + tra.length;
+  // Botones para resolverlo desde la gota: registrar la visita o pasarla al día siguiente (el domingo salta al lunes)
+  let sig = mas(d.h, 1); if (dsem(sig) === 0) sig = mas(sig, 1);
+  const acciones = [
+    ...faltan.map((v) => ({ tipo: "visita", cliente_id: v.cliente_id, cliente: v.cliente, fecha: d.h, hora: v.hora, siguiente: sig, siguiente_dia: DLARGO[dsem(sig)] })),
+    ...traT.map((t) => ({ tipo: "trabajo", trabajo_id: t.id, trabajo: nombreTrabajo(d, t), fecha: t.fecha })),
+  ];
   const texto = n
-    ? `Antes de cerrar el día 🌙 te falta${n > 1 ? "n" : ""} registrar:\n${faltan.map((v) => `• Visita a ${v.cliente}${v.hora ? ` (${v.hora})` : ""}`).join("\n")}${faltan.length && tra.length ? "\n" : ""}${tra.map((t) => `• Trabajo: ${t}`).join("\n")}\nSi ya fuiste, marcala en el mapa o decímelo: "pasé por ${faltan[0]?.cliente || "…"}". Si no fuiste, reprogramala así no queda colgada. ¡Gracias! 🙌`
+    ? `Antes de cerrar el día 🌙 te falta${n > 1 ? "n" : ""} registrar:\n${faltan.map((v) => `• Visita a ${v.cliente}${v.hora ? ` (${v.hora})` : ""}`).join("\n")}${faltan.length && tra.length ? "\n" : ""}${tra.map((t) => `• Trabajo: ${t}`).join("\n")}\nSi ya fuiste, tocá ✅ La hice y la registro por vos. Si no fuiste, pasala para el ${DLARGO[dsem(sig)]} así no queda colgada. ¡Gracias! 🙌`
     : "✅ ¡Tenés todo registrado hoy! Buen descanso 🌙";
   const puntos = [...faltan.slice(0, 3).map((v) => `📝 Falta registrar: ${v.cliente}`.slice(0, 50)), ...tra.slice(0, 1).map((t) => `🔧 Trabajo sin cerrar: ${t}`.slice(0, 50))].slice(0, 4);
-  return { datos: { faltan, trabajos: tra }, tarjeta: null, hay: n > 0, titulo: n ? "Te falta registrar" : "Cierre del día", texto, puntos: puntos.length ? puntos : ["✅ Todo registrado hoy"] };
+  return { acciones, datos: { faltan, trabajos: tra }, tarjeta: null, hay: n > 0, titulo: n ? "Te falta registrar" : "Cierre del día", texto, puntos: puntos.length ? puntos : ["✅ Todo registrado hoy"] };
 }
 
 function prepararSemana(d: D, p: any) {
@@ -248,10 +255,10 @@ Deno.serve(async (req) => {
       const x: any = rutina === "preparar_semana" ? prepararSemana(d, p) : rutina === "mi_semana" ? miSemana(d, p) : rutina === "buen_dia" ? buenDia(d, p, cl) : rutina === "cierre_dia" ? cierreDia(d, p) : miMes(d, p, body?.mes);
       if (!x.hay && !soloYo) { res.push({ persona: lindo(p.nombre), salteado: "sin datos" }); continue; }
       const r = rutina === "cierre_dia" ? { texto: x.texto, puntos: x.puntos, uso: null } : await redactar(key, rutina, p, x.datos, d.h);
-      if (body?.vista) { res.push({ persona: lindo(p.nombre), titulo: x.titulo, ...r, tarjeta: x.tarjeta }); continue; }
-      const ins = await sb.from("asistente_avisos").insert({ usuario_id: p.id, rutina, titulo: x.titulo, texto: r.texto, puntos: r.puntos, tarjeta: x.tarjeta }).select("id").single();
+      if (body?.vista) { res.push({ persona: lindo(p.nombre), titulo: x.titulo, ...r, tarjeta: x.tarjeta, acciones: x.acciones }); continue; }
+      const ins = await sb.from("asistente_avisos").insert({ usuario_id: p.id, rutina, titulo: x.titulo, texto: r.texto, puntos: r.puntos, tarjeta: x.tarjeta, acciones: x.acciones?.length ? x.acciones : null }).select("id").single();
       if (ins.error) { res.push({ persona: lindo(p.nombre), error: ins.error.message }); continue; }
-      const cuerpo = rutina === "cierre_dia" ? `${x.datos.faltan.length + x.datos.trabajos.length} cosa(s) de hoy: ${[...x.datos.faltan.map((v: any) => v.cliente), ...x.datos.trabajos].join(", ")}` : (r.puntos[0] || r.texto.split("\n")[0]);
+      const cuerpo = rutina === "cierre_dia" ? `${[...x.datos.faltan.map((v: any) => v.cliente), ...x.datos.trabajos].join(", ")}. Tocá y lo registro por vos ✅` : (r.puntos[0] || r.texto.split("\n")[0]);
       if (!soloYo && body?.aviso !== false) await sb.rpc("avisar_usuario", { p_para: p.id, p_titulo: `${rutina === "cierre_dia" ? "📝" : rutina === "buen_dia" ? "☀️" : "✨"} ${x.titulo}`, p_cuerpo: cuerpo, p_url: "index.html#asistente=1" });
       res.push({ persona: lindo(p.nombre), id: ins.data.id, puntos: r.puntos });
     }

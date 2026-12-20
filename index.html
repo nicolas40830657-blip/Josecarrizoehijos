@@ -2339,7 +2339,7 @@ function asisHTML() {
   const det = d => d && typeof d === 'object' ? Object.entries(d).filter(([k, v]) => v != null && v !== '' && !(Array.isArray(v) && !v.length)).map(([k, v]) => `<div><span>${esc(k.replace(/_/g, ' '))}</span><b>${esc(Array.isArray(v) ? v.join(' · ') : typeof v === 'object' ? JSON.stringify(v) : String(v))}</b></div>`).join('') : '';
   return (l.length ? '' : `<div class="asVacio"><b>¿Qué necesitás?</b><p>Escribime o mantené apretado 🎤 para hablar. Por ejemplo:</p>${['Pasé por York, agua clara, puse 2 de cloro', 'Agendá a Laura Gómez el jueves a las 10, todas las semanas', 'Anotale a Luis Nicoleti 2 kits básicos para el martes', '¿Qué visitas tengo hoy?'].map(x => `<button class="chip" data-a="asisEj" data-id="${esc(x)}">${esc(x)}</button>`).join('')}</div>`) +
     l.map((m, i) => m.role === 'user' ? `<div class="asM yo">${m.voz ? '<small>🎤 por voz</small>' : ''}${esc(m.content)}</div>`
-      : `<div class="asM el">${m.titulo ? `<b class="asRut">✨ ${esc(m.titulo)}</b>` : ''}${m.error ? '⚠️ ' : ''}${esc(m.content).replace(/\n/g, '<br>')}</div>` + (m.paneles || []).map((pn, j) => `<div class="asPanel"><img class="tarjetaImg" alt="${esc(pn.titulo || 'Panel')}" src="${tarjetaURL(pn)}"><button class="btn sm sec" data-a="tarjComp" data-id="as|${i}|${j}">📤 Compartir imagen</button></div>`).join('') + (m.pend || []).map((p, j) => `<div class="asCard ${p.estado || ''}"><b>${esc(p.resumen || p.tool)}</b><div class="asDet">${det(p.detalle)}</div>${p.estado === 'ok' ? `<small class="ok">✓ Guardado</small>` : p.estado === 'no' ? '<small>Descartado</small>' : p.estado === 'err' ? `<small class="bad">${esc(p.error || 'No se pudo guardar')}</small><button class="btn sm" data-a="asisOk" data-id="${i}|${j}">Reintentar</button>` : `<div class="asBtns"><button class="btn sm" data-a="asisOk" data-id="${i}|${j}">✅ Confirmar</button><button class="btn sm sec" data-a="asisNo" data-id="${i}|${j}">Descartar</button></div>`}</div>`).join('')).join('') +
+      : `<div class="asM el">${m.titulo ? `<b class="asRut">✨ ${esc(m.titulo)}</b>` : ''}${m.error ? '⚠️ ' : ''}${esc(m.content).replace(/\n/g, '<br>')}</div>` + (m.paneles || []).map((pn, j) => `<div class="asPanel"><img class="tarjetaImg" alt="${esc(pn.titulo || 'Panel')}" src="${tarjetaURL(pn)}"><button class="btn sm sec" data-a="tarjComp" data-id="as|${i}|${j}">📤 Compartir imagen</button></div>`).join('') + (m.pend || []).map((p, j) => `<div class="asCard ${p.estado || ''}"><b>${esc(p.resumen || p.tool)}</b><div class="asDet">${det(p.detalle)}</div>${p.estado === 'ok' ? `<small class="ok">✓ ${esc(p.okTxt || 'Guardado')}</small>` : p.estado === 'no' ? '<small>Descartado</small>' : p.estado === 'err' ? `<small class="bad">${esc(p.error || 'No se pudo guardar')}</small><button class="btn sm" data-a="asisOk" data-id="${i}|${j}">Reintentar</button>` : `<div class="asBtns"><button class="btn sm" data-a="asisOk" data-id="${i}|${j}">${p.si || '✅ Confirmar'}</button>${p.alt ? `<button class="btn sm sec" data-a="asisAlt" data-id="${i}|${j}">${esc(p.alt.label)}</button>` : `<button class="btn sm sec" data-a="asisNo" data-id="${i}|${j}">Descartar</button>`}</div>`}</div>`).join('') + (m.todas && (m.pend || []).filter(p => !p.estado || p.estado === 'err').length > 1 ? `<button class="btn sm" style="margin:2px 0 8px" data-a="asisTodas" data-id="${i}">✅ Las hice todas: registrarlas</button>` : '')).join('') +
     (asisOcupado ? '<div class="asM el asPens"><i></i><i></i><i></i></div>' : '');
 }
 // ── Rutinas: avisos personales del asistente (Prepará tu semana, Tu semana, Tu mes)
@@ -2350,16 +2350,16 @@ async function cargarAvisos() {
   let l;
   if (!sb) {
     if (avisDemo) return; avisDemo = true;
-    l = [{ id: 'demo-av1', rutina: 'preparar_semana', titulo: 'Prepará tu semana', creado: new Date().toISOString(), visto: null, texto: '¡Hola! 👋 Mañana arranca la semana.\nTenés 9 visitas agendadas; el viernes es el día más cargado (4).\nHace 21 días que no vas a Edificio Topazzio.\n¡Buena semana! 💪', puntos: ['📅 Mañana tenés 2 visitas', '⏰ 21 días sin ir a Topazzio', '🛒 1 pedido para llevar a Pilar'], tarjeta: { titulo: 'Tu semana que viene', subtitulo: 'Demo · del 21/12 al 27/12', kpis: [{ t: 'Visitas agendadas', v: 9 }, { t: 'Clientes atrasados', v: 2, alerta: true }, { t: 'Pedidos para llevar', v: 1 }, { t: 'Trabajos', v: 0 }], barras: [{ titulo: 'Visitas por día', items: [{ t: 'Lun 21', v: 2 }, { t: 'Mar 22', v: 1 }, { t: 'Mié 23', v: 1 }, { t: 'Jue 24', v: 1 }, { t: 'Vie 25', v: 4 }] }], listas: [{ titulo: 'Hace rato que no vas', rojo: true, items: ['Edificio Topazzio · 21 días'] }] } }];
+    l = [{ id: 'demo-av2', rutina: 'cierre_dia', titulo: 'Te falta registrar', creado: new Date().toISOString(), visto: null, texto: 'Antes de cerrar el día 🌙 te faltan registrar:\n• Visita a Silvia Alem\n• Visita a Edificio San Luis\nSi ya fuiste, tocá ✅ La hice y la registro por vos. Si no fuiste, pasala para el lunes así no queda colgada. ¡Gracias! 🙌', puntos: ['📝 Falta registrar: Silvia Alem', '📝 Falta registrar: Edificio San Luis'], tarjeta: null, acciones: [{ tipo: 'visita', cliente_id: 'c1', cliente: 'Silvia Alem', fecha: '2026-12-18', siguiente: '2026-12-21', siguiente_dia: 'lunes' }, { tipo: 'visita', cliente_id: 'c2', cliente: 'Edificio San Luis', fecha: '2026-12-18', hora: '10:00', siguiente: '2026-12-21', siguiente_dia: 'lunes' }] }, { id: 'demo-av1', rutina: 'preparar_semana', titulo: 'Prepará tu semana', creado: new Date().toISOString(), visto: null, texto: '¡Hola! 👋 Mañana arranca la semana.\nTenés 9 visitas agendadas; el viernes es el día más cargado (4).\nHace 21 días que no vas a Edificio Topazzio.\n¡Buena semana! 💪', puntos: ['📅 Mañana tenés 2 visitas', '⏰ 21 días sin ir a Topazzio', '🛒 1 pedido para llevar a Pilar'], acciones: null, tarjeta: { titulo: 'Tu semana que viene', subtitulo: 'Demo · del 21/12 al 27/12', kpis: [{ t: 'Visitas agendadas', v: 9 }, { t: 'Clientes atrasados', v: 2, alerta: true }, { t: 'Pedidos para llevar', v: 1 }, { t: 'Trabajos', v: 0 }], barras: [{ titulo: 'Visitas por día', items: [{ t: 'Lun 21', v: 2 }, { t: 'Mar 22', v: 1 }, { t: 'Mié 23', v: 1 }, { t: 'Jue 24', v: 1 }, { t: 'Vie 25', v: 4 }] }], listas: [{ titulo: 'Hace rato que no vas', rojo: true, items: ['Edificio Topazzio · 21 días'] }] } }];
   } else {
-    const x = await sb.from('asistente_avisos').select('id,rutina,titulo,texto,puntos,tarjeta,creado,visto').eq('usuario_id', S.me.id).gte('creado', new Date(Date.now() - 14 * 864e5).toISOString()).order('creado');
+    const x = await sb.from('asistente_avisos').select('id,rutina,titulo,texto,puntos,tarjeta,acciones,creado,visto').eq('usuario_id', S.me.id).gte('creado', new Date(Date.now() - 14 * 864e5).toISOString()).order('creado');
     if (x.error) return; l = x.data || [];
   }
   let ya; try { ya = new Set(JSON.parse(localStorage.getItem(AVK()) || '[]')); } catch (e) { ya = new Set(); }
   const nuevos = l.filter(a => !ya.has(a.id));
   if (nuevos.length) {
     const h = asisCargar();
-    for (const a of nuevos) { h.push({ role: 'assistant', titulo: a.titulo, content: a.texto, paneles: a.tarjeta ? [a.tarjeta] : [], aviso: a.id }); ya.add(a.id); }
+    for (const a of nuevos) { h.push({ role: 'assistant', titulo: a.titulo, content: a.texto, paneles: a.tarjeta ? [a.tarjeta] : [], aviso: a.id, pend: accionesAPend(a.acciones), todas: (a.acciones || []).length > 1 }); ya.add(a.id); }
     asisGuardar(); try { localStorage.setItem(AVK(), JSON.stringify([...ya].slice(-60))); } catch (e) {}
     if ($('#asis')?.classList.contains('on')) asisPintar();
   }
@@ -2372,6 +2372,18 @@ async function cargarAvisos() {
   for (const a of avisPend) if (!avisPopeados.has(a.id)) { avisPopeados.add(a.id); (a.puntos || []).slice(0, 4).forEach(t => pop('A', `<small>✨ ${esc(a.titulo)}</small>${esc(t)}`, 'abrirAsis')); }
 }
 const avisPopeados = new Set();
+const fechaCorta = k => k ? k.slice(8, 10) + '/' + k.slice(5, 7) : '';
+function accionesAPend(acc) {
+  if (!Array.isArray(acc) || !acc.length) return undefined;
+  return acc.map(a => a.tipo === 'trabajo'
+    ? { tool: 'estado_trabajo', args: { trabajo_id: a.trabajo_id, accion: 'terminar' }, resumen: '🔧 ' + a.trabajo, detalle: { Fecha: fechaCorta(a.fecha) }, si: '✅ Terminado' }
+    : { tool: 'registrar_visita', args: { cliente_id: a.cliente_id, fecha: a.fecha, piletero_id: S.me.id }, resumen: '📝 Visita a ' + a.cliente, detalle: { Día: fechaCorta(a.fecha) + (a.hora ? ' · ' + a.hora : '') }, si: '✅ La hice',
+        alt: { tool: 'mover_visita', args: { cliente_id: a.cliente_id, fecha_actual: a.fecha, fecha_nueva: a.siguiente }, label: '📅 Al ' + a.siguiente_dia, ok: 'Pasada al ' + a.siguiente_dia + ' ' + fechaCorta(a.siguiente) } });
+}
+async function asisTodas(i) {
+  const m = asisCargar()[i]; if (!m || !m.pend) return;
+  for (let j = 0; j < m.pend.length; j++) if (!m.pend[j].estado || m.pend[j].estado === 'err') await asisConfirmar(i, j);
+}
 async function avisosVistos() {
   const ids = avisPend.map(a => a.id); avisPend = [];
   const n = $('#micN'); if (n) n.hidden = true; $('#mic')?.classList.remove('hay');
@@ -2516,7 +2528,7 @@ async function asisConfirmar(i, j) {
       if (r.data?.error) throw new Error(r.data.error);
       const yo = S.me.id; await load(); S.me = P(yo); await cargarTrabajos();
     }
-    p.estado = 'ok'; son('ok'); try { renderAll(); } catch (e) {}
+    p.estado = 'ok'; p.okTxt = p.usandoAlt ? p.alt.ok : p.si ? 'Registrado' : null; son('ok'); try { renderAll(); } catch (e) {}
   } catch (e) { p.estado = 'err'; p.error = e.message; }
   asisGuardar(); asisPintar();
 }
@@ -2800,6 +2812,8 @@ async function act(e) {
     case 'rutProbar': return rutProbar(d.id);
     case 'asisNuevo': ASIS = []; asisGuardar(); return asisPintar();
     case 'asisOk': { const [a, b] = d.id.split('|').map(Number); return asisConfirmar(a, b); }
+    case 'asisAlt': { const [a, b] = d.id.split('|').map(Number), q = asisCargar()[a]?.pend?.[b]; if (q && q.alt && q.estado !== 'ok') { q.tool = q.alt.tool; q.args = q.alt.args; q.usandoAlt = true; asisGuardar(); return asisConfirmar(a, b); } return; }
+    case 'asisTodas': return asisTodas(+d.id);
     case 'asisNo': { const [a, b] = d.id.split('|').map(Number), q = asisCargar()[a]?.pend?.[b]; if (q) { q.estado = 'no'; asisGuardar(); asisPintar(); } return; }
     case 'chk': {
       S.ob = {};
