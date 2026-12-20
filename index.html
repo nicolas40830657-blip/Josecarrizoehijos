@@ -318,6 +318,19 @@ body.asisOn .pops,body.enEq .pops,body.oyendo .pops{display:none}
 .asSug{display:flex;gap:6px;overflow-x:auto;padding:8px 12px 2px;scrollbar-width:none;-webkit-overflow-scrolling:touch}.asSug::-webkit-scrollbar{display:none}
 .asSug .chip{flex:none;white-space:nowrap;font-size:13px;padding:6px 12px;margin:0}
 .chip.at{background:#FFF6DB;border-color:#F2D27A}.chip.mas{background:none;border-style:dashed}
+#mic .ojF,#mic .ojP{display:none}#mic.feliz .ojF{display:inline}#mic.feliz .ojos{display:none}#mic.preocupada .ojP{display:inline}
+#mic.preocupada .ojos{transform-origin:32px 41px;transform:scaleY(.85)}#mic.preocupada .gota{animation:gtTiembla 3s ease-in-out infinite}@keyframes gtTiembla{0%,86%,100%{transform:none}89%{transform:rotate(-6deg)}93%{transform:rotate(6deg)}96%{transform:rotate(-3deg)}}
+#mic.feliz .gota{animation:gtFeliz 2.4s ease-in-out infinite}@keyframes gtFeliz{0%,70%,100%{transform:none}78%{transform:translateY(-4px) scale(1.04)}86%{transform:none}92%{transform:translateY(-2px)}}
+.asMapa{height:210px;border-radius:16px;overflow:hidden;margin:4px 0 6px;border:1px solid var(--g200);background:var(--g50)}
+.asRuta{background:#fff;border:1px solid var(--g200);border-radius:16px;padding:10px 12px;margin:2px 0 10px;box-shadow:0 1px 3px #0b25450f}
+.asRuta ol{margin:4px 0 8px;padding-left:22px;font-size:13.5px;line-height:1.5}.asRuta li.ok{color:#1A8F4E}.asRuta .btn{width:100%}
+.nRuta{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;color:#fff;font:700 13px/1 var(--f, system-ui);border:2px solid #fff;box-shadow:0 2px 6px #0b254555}
+.asFotoP{display:flex;align-items:center;gap:8px;padding:6px 12px 0}.asFotoP img{width:46px;height:46px;object-fit:cover;border-radius:10px}.asFotoP small{flex:1;color:var(--g600)}
+.asM.yo img.asFotoM{display:block;max-width:180px;border-radius:12px;margin:0 0 6px auto}
+.logros{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:6px 0 4px}
+.logro{background:#fff;border:1px solid var(--g200);border-radius:16px;padding:10px 6px;text-align:center}
+.logro .e{font-size:28px;line-height:1.1;display:block}.logro b{display:block;font-size:12px;margin-top:4px;line-height:1.2}.logro small{display:block;font-size:11px;color:var(--g600);margin-top:2px}
+.logro.no{opacity:.5;filter:grayscale(1)}.logro.no .e{opacity:.7}
 .asRut{display:block;font-size:12px;font-weight:700;color:#1F63E8;text-transform:uppercase;letter-spacing:.4px;margin-bottom:4px}
 .rutF{border:1px solid var(--g200);border-radius:16px;padding:12px 14px;margin:10px 0}.rutF .sw{display:flex;align-items:center;gap:10px}
 .rutF input[type=checkbox]{-webkit-appearance:checkbox;appearance:auto;width:24px;height:24px;min-height:0;flex:none;margin:0;padding:0;border:0;box-shadow:none;accent-color:#1F63E8}.rutF .sw b{font-size:16px;color:var(--ink)}.rutF p{margin:4px 0 8px;font-size:13px;color:var(--g600)}.rutF .fila{display:flex;gap:8px}.rutF select{flex:1;margin:0}
@@ -595,7 +608,7 @@ html body #heard{left:50%;right:auto;transform:translateX(-50%);bottom:calc(112p
   <nav>
     <button data-t="mapa" class="on"><svg viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11a7 7 0 1114 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>Mapa</button>
     <button data-t="clientes"><svg viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>Clientes<i class="bdg" id="bdgCli" hidden></i></button>
-  <button id="mic" class="off" aria-label="Asistente: tocá para abrir el chat, mantené apretado para hablar"><svg class="gota" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="gtF" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".6" stop-color="#fff" stop-opacity=".22"/><stop offset="1" stop-color="#fff" stop-opacity=".5"/></linearGradient><filter id="gtB" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="1.4"/></filter></defs><path d="M36.5 7c-1.2 6-6 10.5-11.5 16.5C19.6 29.4 15 34.6 15 42c0 9.4 7.6 16 17 16s17-6.6 17-16c0-7-3.6-12-7.8-17.4C38.2 20 36.6 15 36.5 7z" fill="url(#gtF)" stroke="#fff" stroke-opacity=".85" stroke-width="1.3"/><path d="M22 33c1.5-4 4.5-7.5 7-9.5" stroke="#fff" stroke-opacity=".8" stroke-width="2.6" stroke-linecap="round" fill="none"/><ellipse cx="32" cy="52" rx="10" ry="3.2" fill="#fff" opacity=".35"/><g class="ojos"><ellipse cx="27" cy="41" rx="3.4" ry="4.8" fill="#fff" filter="url(#gtB)"/><ellipse cx="37" cy="41" rx="3.4" ry="4.8" fill="#fff" filter="url(#gtB)"/><ellipse cx="27" cy="41" rx="2.6" ry="4" fill="#fff"/><ellipse cx="37" cy="41" rx="2.6" ry="4" fill="#fff"/></g></svg><i class="nb" id="micN" hidden></i></button>
+  <button id="mic" class="off" aria-label="Asistente: tocá para abrir el chat, mantené apretado para hablar"><svg class="gota" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="gtF" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".6" stop-color="#fff" stop-opacity=".22"/><stop offset="1" stop-color="#fff" stop-opacity=".5"/></linearGradient><filter id="gtB" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="1.4"/></filter></defs><path d="M36.5 7c-1.2 6-6 10.5-11.5 16.5C19.6 29.4 15 34.6 15 42c0 9.4 7.6 16 17 16s17-6.6 17-16c0-7-3.6-12-7.8-17.4C38.2 20 36.6 15 36.5 7z" fill="url(#gtF)" stroke="#fff" stroke-opacity=".85" stroke-width="1.3"/><path d="M22 33c1.5-4 4.5-7.5 7-9.5" stroke="#fff" stroke-opacity=".8" stroke-width="2.6" stroke-linecap="round" fill="none"/><ellipse cx="32" cy="52" rx="10" ry="3.2" fill="#fff" opacity=".35"/><g class="ojF"><path d="M27 49q5 4.5 10 0" stroke="#fff" stroke-width="2.2" stroke-linecap="round" fill="none"/><path d="M23.5 42.5q3.5-5 7 0M33.5 42.5q3.5-5 7 0" stroke="#fff" stroke-width="2.6" stroke-linecap="round" fill="none"/><circle cx="21" cy="47" r="2.2" fill="#ff8fb1" opacity=".55"/><circle cx="43" cy="47" r="2.2" fill="#ff8fb1" opacity=".55"/></g><g class="ojP"><path d="M22.5 36.5q3-2.6 6.5-3.2M41.5 36.5q-3-2.6-6.5-3.2" stroke="#fff" stroke-width="2.2" stroke-linecap="round" fill="none"/><path d="M28 51q4-2.4 8 0" stroke="#fff" stroke-width="2" stroke-linecap="round" fill="none" opacity=".9"/><path d="M45.5 28c-1.6 2.4-2.4 3.7-2.4 4.9a2.4 2.4 0 004.8 0c0-1.2-.8-2.5-2.4-4.9z" fill="#c9ecff" stroke="#fff" stroke-width=".8"/></g><g class="ojos"><ellipse cx="27" cy="41" rx="3.4" ry="4.8" fill="#fff" filter="url(#gtB)"/><ellipse cx="37" cy="41" rx="3.4" ry="4.8" fill="#fff" filter="url(#gtB)"/><ellipse cx="27" cy="41" rx="2.6" ry="4" fill="#fff"/><ellipse cx="37" cy="41" rx="2.6" ry="4" fill="#fff"/></g></svg><i class="nb" id="micN" hidden></i></button>
     <button data-t="inv"><svg viewBox="0 0 24 24"><path d="M21 8l-9-5-9 5v8l9 5 9-5V8zM3 8l9 5 9-5M12 13v8"/></svg>Inventario<i class="bdg" id="bdgInv" hidden></i></button>
     <button data-t="perfil"><svg viewBox="0 0 24 24"><path d="M20 21v-1a5 5 0 00-5-5H9a5 5 0 00-5 5v1"/><circle cx="12" cy="8" r="4"/></svg>Mi perfil</button>
   </nav>
@@ -1499,12 +1512,12 @@ function renderPerfil() {
   const cab = likesWidget() + `<div class="avatar" style="background:${m.foto ? `center/cover url(${m.foto})` : m.color}">${m.foto ? '' : esc(m.nombre[0] || '?')}</div><label class="up">Cambiar foto<input type="file" id="foto" accept="image/*"></label><h1>${esc(m.nombre)}</h1><p class="sub">${isCoord() ? 'Coordinador · ' : S.me.rol === 'administrador' ? 'Administración · ' : ''}${mine} clientes · ${tl.length} herramientas</p>`;
   const cuenta = `${plg('cobro', '💳', 'Mis datos para cobrar', m.pago_alias ? 'Alias: ' + esc(m.pago_alias) : m.pago_cbu ? 'CBU cargado' : 'Todavía sin cargar', `<div class="cobro"><p class="sub" style="margin:0 0 10px">Tus clientes los ven en su app para pagarte por transferencia.</p><label>Alias<input id="pgA" value="${esc(m.pago_alias)}" placeholder="Ej: pileta.jose.mp" autocapitalize="off"></label><label>CBU o CVU<input id="pgC" value="${esc(m.pago_cbu)}" inputmode="numeric" placeholder="22 números"></label><label>Titular de la cuenta<input id="pgT" value="${esc(m.pago_titular)}" placeholder="Nombre y apellido"></label><label>Banco o billetera<input id="pgB" value="${esc(m.pago_banco)}" placeholder="Ej: Mercado Pago, Banco Nación"></label><button class="btn" data-a="guardarCobro" style="margin-top:0">Guardar datos para cobrar</button></div>`)}${plg('push', '🔔', 'Notificaciones', 'Qué avisos te llegan a este celular', '<div class="cobro" id="pushBox"></div>')}${plg('color', '🎨', 'Tu color en el mapa', `<i class="dot" style="background:${m.color};display:inline-block;vertical-align:middle;margin-right:6px"></i>Tocá para cambiarlo`, `<div class="sw">${COLORS.map(c => `<button class="swb ${c === m.color ? 'on' : ''}" style="background:${c}" data-a="color" data-id="${c}" aria-label="Color ${c}"></button>`).join('')}</div>`)}${plg('herr', '🧰', `Mis herramientas (${tl.length})`, tl.length ? tl.slice(0, 3).map(h => esc(h.nombre)).join(', ') + (tl.length > 3 ? '…' : '') : 'Todavía no tenés herramientas', `${tl.length ? tl.map(h => `<div class="row"><div class="grow"><b>${esc(h.nombre)}</b><small>${esc(where(h))}</small></div><button class="btn sm sec" data-a="${h.propietario_id ? 'borrarH' : 'devolver'}" data-id="${h.id}">${h.propietario_id ? 'Quitar' : 'Devolver'}</button></div>`).join('') : '<p class="note">Todavía no tenés herramientas. Agregá las tuyas o tomá una del inventario con “Usar”.</p>'}<button class="btn sec" data-a="nuevaHP">+ Agregar herramienta propia</button>`)}`;
   if (isGestor()) {
-    $('#perfil').innerHTML = cab + tilesHTML() + `<button class="btn verapp" data-a="verApp" style="margin-top:14px">📱 Ver app Mi pileta <small>Así ven tus clientes sus fotos</small></button><button class="btn sec" data-a="tourEq">👋 Ver el recorrido de la app</button><button class="btn sec" data-a="salir" style="margin-top:24px">Cerrar sesión</button>`;
+    $('#perfil').innerHTML = cab + logrosHTML() + tilesHTML() + `<button class="btn verapp" data-a="verApp" style="margin-top:14px">📱 Ver app Mi pileta <small>Así ven tus clientes sus fotos</small></button><button class="btn sec" data-a="tourEq">👋 Ver el recorrido de la app</button><button class="btn sec" data-a="salir" style="margin-top:24px">Cerrar sesión</button>`;
     const sb2 = document.getElementById('secBody');
     if (S.sec && sb2) { sb2.innerHTML = secContenido(S.sec, cuenta); montarPush(); montarObj(); }
     return;
   }
-  $('#perfil').innerHTML = cab + `${objetivosHTML()}${trabajosSemanaHTML()}${gananciasHTML()}` + `${plg('cobro', '💳', 'Mis datos para cobrar', m.pago_alias ? 'Alias: ' + esc(m.pago_alias) : m.pago_cbu ? 'CBU cargado' : 'Todavía sin cargar', `<div class="cobro"><p class="sub" style="margin:0 0 10px">Tus clientes los ven en su app para pagarte por transferencia.</p><label>Alias<input id="pgA" value="${esc(m.pago_alias)}" placeholder="Ej: pileta.jose.mp" autocapitalize="off"></label><label>CBU o CVU<input id="pgC" value="${esc(m.pago_cbu)}" inputmode="numeric" placeholder="22 números"></label><label>Titular de la cuenta<input id="pgT" value="${esc(m.pago_titular)}" placeholder="Nombre y apellido"></label><label>Banco o billetera<input id="pgB" value="${esc(m.pago_banco)}" placeholder="Ej: Mercado Pago, Banco Nación"></label><button class="btn" data-a="guardarCobro" style="margin-top:0">Guardar datos para cobrar</button></div>`)}<button class="btn verapp" data-a="verApp" style="margin-top:14px">📱 Ver app Mi pileta <small>Así ven tus clientes sus fotos</small></button><button class="btn sec" data-a="tourEq">👋 Ver el recorrido de la app</button>${plg('push', '🔔', 'Notificaciones', 'Qué avisos te llegan a este celular', '<div class="cobro" id="pushBox"></div>')}${plg('color', '🎨', 'Tu color en el mapa', `<i class="dot" style="background:${m.color};display:inline-block;vertical-align:middle;margin-right:6px"></i>Tocá para cambiarlo`, `<div class="sw">${COLORS.map(c => `<button class="swb ${c === m.color ? 'on' : ''}" style="background:${c}" data-a="color" data-id="${c}" aria-label="Color ${c}"></button>`).join('')}</div>`)}${plg('herr', '🧰', `Mis herramientas (${tl.length})`, tl.length ? tl.slice(0, 3).map(h => esc(h.nombre)).join(', ') + (tl.length > 3 ? '…' : '') : 'Todavía no tenés herramientas', `${tl.length ? tl.map(h => `<div class="row"><div class="grow"><b>${esc(h.nombre)}</b><small>${esc(where(h))}</small></div><button class="btn sm sec" data-a="${h.propietario_id ? 'borrarH' : 'devolver'}" data-id="${h.id}">${h.propietario_id ? 'Quitar' : 'Devolver'}</button></div>`).join('') : '<p class="note">Todavía no tenés herramientas. Agregá las tuyas o tomá una del inventario con “Usar”.</p>'}<button class="btn sec" data-a="nuevaHP">+ Agregar herramienta propia</button>`)}<button class="btn sec" data-a="salir" style="margin-top:24px">Cerrar sesión</button>`;
+  $('#perfil').innerHTML = cab + logrosHTML() + `${objetivosHTML()}${trabajosSemanaHTML()}${gananciasHTML()}` + `${plg('cobro', '💳', 'Mis datos para cobrar', m.pago_alias ? 'Alias: ' + esc(m.pago_alias) : m.pago_cbu ? 'CBU cargado' : 'Todavía sin cargar', `<div class="cobro"><p class="sub" style="margin:0 0 10px">Tus clientes los ven en su app para pagarte por transferencia.</p><label>Alias<input id="pgA" value="${esc(m.pago_alias)}" placeholder="Ej: pileta.jose.mp" autocapitalize="off"></label><label>CBU o CVU<input id="pgC" value="${esc(m.pago_cbu)}" inputmode="numeric" placeholder="22 números"></label><label>Titular de la cuenta<input id="pgT" value="${esc(m.pago_titular)}" placeholder="Nombre y apellido"></label><label>Banco o billetera<input id="pgB" value="${esc(m.pago_banco)}" placeholder="Ej: Mercado Pago, Banco Nación"></label><button class="btn" data-a="guardarCobro" style="margin-top:0">Guardar datos para cobrar</button></div>`)}<button class="btn verapp" data-a="verApp" style="margin-top:14px">📱 Ver app Mi pileta <small>Así ven tus clientes sus fotos</small></button><button class="btn sec" data-a="tourEq">👋 Ver el recorrido de la app</button>${plg('push', '🔔', 'Notificaciones', 'Qué avisos te llegan a este celular', '<div class="cobro" id="pushBox"></div>')}${plg('color', '🎨', 'Tu color en el mapa', `<i class="dot" style="background:${m.color};display:inline-block;vertical-align:middle;margin-right:6px"></i>Tocá para cambiarlo`, `<div class="sw">${COLORS.map(c => `<button class="swb ${c === m.color ? 'on' : ''}" style="background:${c}" data-a="color" data-id="${c}" aria-label="Color ${c}"></button>`).join('')}</div>`)}${plg('herr', '🧰', `Mis herramientas (${tl.length})`, tl.length ? tl.slice(0, 3).map(h => esc(h.nombre)).join(', ') + (tl.length > 3 ? '…' : '') : 'Todavía no tenés herramientas', `${tl.length ? tl.map(h => `<div class="row"><div class="grow"><b>${esc(h.nombre)}</b><small>${esc(where(h))}</small></div><button class="btn sm sec" data-a="${h.propietario_id ? 'borrarH' : 'devolver'}" data-id="${h.id}">${h.propietario_id ? 'Quitar' : 'Devolver'}</button></div>`).join('') : '<p class="note">Todavía no tenés herramientas. Agregá las tuyas o tomá una del inventario con “Usar”.</p>'}<button class="btn sec" data-a="nuevaHP">+ Agregar herramienta propia</button>`)}<button class="btn sec" data-a="salir" style="margin-top:24px">Cerrar sesión</button>`;
   montarPush(); montarObj();
 }
 // Reparto de cada trabajo: se fija a mano en % o en $ (piletero / empresa; lo que sobra queda para materiales u otros gastos)
@@ -1991,6 +2004,7 @@ function renderAll() {
   $('#mic')?.classList.toggle('off', !S.me); $('#eqBtn')?.classList.toggle('off', !S.me);
   $('#chipsMap').innerHTML = chips(); $('#chipsList').innerHTML = chips();
   renderMap(); renderClients(); renderCal(); renderInv(); renderPerfil(); renderUsers(); gpsBtn(); renderPortal();
+  setTimeout(() => { try { gotaAnimo(); } catch (e) {} }, 0);
 }
 function renderPortal() {
   const pa = pedAbiertos().filter(p => misCli(p.cliente_id)), nm = S.msg.filter(m => misCli(m.cliente_id)).length, nu = pa.filter(p => p.estado === 'nuevo').length;
@@ -2347,8 +2361,8 @@ function asisHTML() {
   const l = asisCargar();
   const det = d => d && typeof d === 'object' ? Object.entries(d).filter(([k, v]) => v != null && v !== '' && !(Array.isArray(v) && !v.length)).map(([k, v]) => `<div><span>${esc(k.replace(/_/g, ' '))}</span><b>${esc(Array.isArray(v) ? v.join(' · ') : typeof v === 'object' ? JSON.stringify(v) : String(v))}</b></div>`).join('') : '';
   return (l.length ? '' : `<div class="asVacio">${asisAv(64)}<b>¡Hola ${esc(nombreLindo(S.me || {}))}! Soy ${esc(asisNombre())}</b><p>Tu secretario personal: te recuerdo cosas y registro lo que me digas. Escribime o mantené apretado 🎤. Para ahora te sugiero:</p>${sugChips(true)}</div>`) +
-    l.map((m, i) => m.role === 'user' ? `<div class="asM yo">${m.voz ? '<small>🎤 por voz</small>' : ''}${esc(m.content)}</div>`
-      : (i === 0 || l[i - 1].role === 'user' ? `<div class="asQuien">${asisAv(20)}<span>${esc(asisNombre())}</span></div>` : '') + `<div class="asM el">${m.titulo ? `<b class="asRut">✨ ${esc(m.titulo)}</b>` : ''}${m.error ? '⚠️ ' : ''}${esc(m.content).replace(/\n/g, '<br>')}</div>` + (m.paneles || []).map((pn, j) => `<div class="asPanel"><img class="tarjetaImg" alt="${esc(pn.titulo || 'Panel')}" src="${tarjetaURL(pn)}"><button class="btn sm sec" data-a="tarjComp" data-id="as|${i}|${j}">📤 Compartir imagen</button></div>`).join('') + (m.pend || []).map((p, j) => `<div class="asCard ${p.estado || ''}"><b>${esc(p.resumen || p.tool)}</b><div class="asDet">${det(p.detalle)}</div>${p.estado === 'ok' ? `<small class="ok">✓ ${esc(p.okTxt || 'Guardado')}</small>` : p.estado === 'no' ? '<small>Descartado</small>' : p.estado === 'err' ? `<small class="bad">${esc(p.error || 'No se pudo guardar')}</small><button class="btn sm" data-a="asisOk" data-id="${i}|${j}">Reintentar</button>` : `<div class="asBtns"><button class="btn sm" data-a="asisOk" data-id="${i}|${j}">${p.si || '✅ Confirmar'}</button>${p.alt ? `<button class="btn sm sec" data-a="asisAlt" data-id="${i}|${j}">${esc(p.alt.label)}</button>` : `<button class="btn sm sec" data-a="asisNo" data-id="${i}|${j}">Descartar</button>`}</div>`}</div>`).join('') + (m.todas && (m.pend || []).filter(p => !p.estado || p.estado === 'err').length > 1 ? `<button class="btn sm" style="margin:2px 0 8px" data-a="asisTodas" data-id="${i}">✅ Las hice todas: registrarlas</button>` : '')).join('') +
+    l.map((m, i) => m.role === 'user' ? `<div class="asM yo">${m.fotoMini ? `<img class="asFotoM" src="${m.fotoMini}" alt="Foto">` : ''}${m.voz ? '<small>🎤 por voz</small>' : ''}${esc(m.content)}</div>`
+      : (i === 0 || l[i - 1].role === 'user' ? `<div class="asQuien">${asisAv(20)}<span>${esc(asisNombre())}</span></div>` : '') + `<div class="asM el">${m.titulo ? `<b class="asRut">✨ ${esc(m.titulo)}</b>` : ''}${m.error ? '⚠️ ' : ''}${esc(m.content).replace(/\n/g, '<br>')}</div>` + (m.paneles || []).map((pn, j) => `<div class="asPanel"><img class="tarjetaImg" alt="${esc(pn.titulo || 'Panel')}" src="${tarjetaURL(pn)}"><button class="btn sm sec" data-a="tarjComp" data-id="as|${i}|${j}">📤 Compartir imagen</button></div>`).join('') + (m.rutas || []).map((ru, j) => rutaHTML(ru, i, j)).join('') + (m.pend || []).map((p, j) => `<div class="asCard ${p.estado || ''}"><b>${esc(p.resumen || p.tool)}</b><div class="asDet">${det(p.detalle)}</div>${p.estado === 'ok' ? `<small class="ok">✓ ${esc(p.okTxt || 'Guardado')}</small>` : p.estado === 'no' ? '<small>Descartado</small>' : p.estado === 'err' ? `<small class="bad">${esc(p.error || 'No se pudo guardar')}</small><button class="btn sm" data-a="asisOk" data-id="${i}|${j}">Reintentar</button>` : `<div class="asBtns"><button class="btn sm" data-a="asisOk" data-id="${i}|${j}">${p.si || '✅ Confirmar'}</button>${p.alt ? `<button class="btn sm sec" data-a="asisAlt" data-id="${i}|${j}">${esc(p.alt.label)}</button>` : `<button class="btn sm sec" data-a="asisNo" data-id="${i}|${j}">Descartar</button>`}</div>`}</div>`).join('') + (m.todas && (m.pend || []).filter(p => !p.estado || p.estado === 'err').length > 1 ? `<button class="btn sm" style="margin:2px 0 8px" data-a="asisTodas" data-id="${i}">✅ Las hice todas: registrarlas</button>` : '')).join('') +
     (asisOcupado ? '<div class="asM el asPens"><i></i><i></i><i></i></div>' : '');
 }
 // ── Rutinas: avisos personales del asistente (Prepará tu semana, Tu semana, Tu mes)
@@ -2493,14 +2507,111 @@ function hojaAtajos() {
   const l = misAtajos();
   sheet(`<h2>⭐ Mis atajos</h2><p class="sub">Frases que usás seguido. Aparecen primero en el chat de tu secretario: las tocás y se mandan.</p>${l.length ? l.map((t, i) => `<div class="row" style="display:flex;align-items:center;gap:8px;margin:6px 0"><span class="grow">${esc(t)}</span><button class="asX" data-a="atajoBorrar" data-id="${i}" aria-label="Borrar">✕</button></div>`).join('') : '<p class="note">Todavía no tenés atajos.</p>'}<label>Nuevo atajo<input id="atN" maxlength="120" placeholder="Ej: Pasé por York, agua clara"></label><button class="btn" data-a="atajoAgregar">Agregar</button>`);
 }
+// ── Minimapa de la ruta en el chat
+function visitasDe(k, pid) {
+  const d = new Date(k + 'T12:00');
+  return S.v.filter(v => {
+    const c = S.c.find(x => x.id === v.cliente_id); if (!c || (v.omitir || []).includes(k) || (v.piletero_id || c.piletero_id) !== pid) return false;
+    const n = Math.round((d - new Date(v.fecha + 'T12:00')) / 864e5);
+    return v.repetir === 'semanal' ? n >= 0 && n % 7 === 0 : v.repetir === 'quincenal' ? n >= 0 && n % 14 === 0 : n === 0;
+  });
+}
+function ordenRuta(k, pid) {
+  const l = visitasDe(k, pid).map(v => ({ v, c: S.c.find(x => x.id === v.cliente_id) })).filter(x => x.c && x.c.lat != null);
+  const con = l.filter(x => x.v.hora).sort((a, b) => a.v.hora.localeCompare(b.v.hora)), sin = l.filter(x => !x.v.hora), out = [...con];
+  let ult = out[out.length - 1]?.c || (S.ub?.[pid]) || { lat: -38.005, lng: -57.55 };
+  const dist = (a, b) => (a.lat - b.lat) ** 2 + ((a.lng - b.lng) * .79) ** 2;
+  while (sin.length) { let bi = 0; sin.forEach((x, i) => { if (dist(ult, x.c) < dist(ult, sin[bi].c)) bi = i; }); const x = sin.splice(bi, 1)[0]; out.push(x); ult = x.c; }   // el más cercano primero
+  return out.map(x => ({ ...x, hecha: S.r.some(r => r.cliente_id === x.c.id && r.fecha === k) }));
+}
+function rutaHTML(ru, i, j) {
+  const k = ru.fecha || ymd(new Date()), pid = ru.piletero_id || S.me.id, l = ordenRuta(k, pid), quien = pid === S.me.id ? 'Tu ruta' : 'Ruta de ' + nombreLindo(P(pid) || {});
+  if (!l.length) return `<div class="asRuta"><b>🗺️ ${esc(quien)} · ${fechaCorta(k)}</b><p class="note" style="margin:6px 0 0">No hay visitas agendadas ese día.</p></div>`;
+  const pend = l.filter(x => !x.hecha), pts = (pend.length ? pend : l).slice(0, 10).map(x => x.c.lat + ',' + x.c.lng);
+  const gm = 'https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=' + pts[pts.length - 1] + (pts.length > 1 ? '&waypoints=' + encodeURIComponent(pts.slice(0, -1).join('|')) : '');
+  return `<div class="asRuta"><b>🗺️ ${esc(quien)} · ${fechaCorta(k)} · ${l.length} visita${l.length > 1 ? 's' : ''}</b><div class="asMapa" data-ruta="${i}|${j}"></div><ol>${l.map(x => `<li class="${x.hecha ? 'ok' : ''}">${x.v.hora ? x.v.hora.slice(0, 5) + ' · ' : ''}${esc(x.c.nombre)}${x.hecha ? ' ✓' : ''}</li>`).join('')}</ol><a class="btn sm" href="${gm}" target="_blank" rel="noopener">🧭 Abrir en Google Maps${pend.length && pend.length < l.length ? ' (lo que falta)' : ''}</a></div>`;
+}
+const MAPAS = new Map();
+function montarMapas() {
+  if (typeof L === 'undefined' || !L.map) return;
+  document.querySelectorAll('#asisL .asMapa').forEach(el => {
+    if (el._ok) return; el._ok = true;
+    const [i, j] = el.dataset.ruta.split('|').map(Number), ru = asisCargar()[i]?.rutas?.[j]; if (!ru) return;
+    const k = ru.fecha || ymd(new Date()), pid = ru.piletero_id || S.me.id, l = ordenRuta(k, pid), c = col(pid);
+    try {
+      const m = L.map(el, { zoomControl: false, attributionControl: false, scrollWheelZoom: false, dragging: true, tap: false });
+      L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', { maxZoom: 19 }).addTo(m);
+      const ll = l.map(x => [x.c.lat, x.c.lng]);
+      if (ll.length > 1) L.polyline(ll, { color: c, weight: 3, opacity: .7, dashArray: '6 6' }).addTo(m);
+      l.forEach((x, n) => L.marker([x.c.lat, x.c.lng], { icon: L.divIcon({ className: '', iconSize: [26, 26], iconAnchor: [13, 13], html: `<div class="nRuta" style="background:${x.hecha ? '#1A8F4E' : c}">${x.hecha ? '✓' : n + 1}</div>` }) }).addTo(m).bindTooltip(x.c.nombre));
+      if (ll.length) m.fitBounds(ll, { padding: [24, 24], maxZoom: 15 });
+      setTimeout(() => m.invalidateSize(), 120);
+      MAPAS.set(el, m);
+    } catch (e) {}
+  });
+}
+// ── Ánimo de la gota: contenta si registraste todo hoy, preocupada si quedó algo pendiente
+let gotaAntes = null;
+function gotaAnimo() {
+  const mic = $('#mic'); if (!mic || !S.me || !S.v) return;
+  const ahora = new Date(), hoy = ymd(ahora), h = ahora.getHours();
+  const hecho = (cid, k) => S.r.some(r => r.cliente_id === cid && r.fecha === k);
+  const vh = visitasDe(hoy, S.me.id), falta = vh.filter(v => !hecho(v.cliente_id, hoy));
+  let ay = new Date(ahora); ay.setDate(ay.getDate() - 1); if (ay.getDay() === 0) ay.setDate(ay.getDate() - 1);
+  const fa = visitasDe(ymd(ay), S.me.id).filter(v => !hecho(v.cliente_id, ymd(ay)));
+  const est = fa.length || (h >= 18 && falta.length) ? 'preocupada' : vh.length && !falta.length ? 'feliz' : '';
+  mic.classList.toggle('feliz', est === 'feliz'); mic.classList.toggle('preocupada', est === 'preocupada');
+  mic.title = est === 'feliz' ? '¡Registraste todo hoy!' : est === 'preocupada' ? 'Hay visitas sin registrar' : '';
+  if (gotaAntes !== null && gotaAntes !== 'feliz' && est === 'feliz') pop('A', `<small>${esc(asisNombre())}</small>🎉 ¡Registraste todo hoy! Bien ahí`, 'abrirAsis');
+  gotaAntes = est;
+  revisarLogros();
+}
+// ── Logros
+function logros() {
+  if (!S.me || !S.r) return [];
+  const me = S.me.id, hoy = ymd(new Date()), mias = S.r.filter(r => r.piletero_id === me);
+  const alDia = k => { const vs = visitasDe(k, me); return vs.length ? vs.every(v => S.r.some(r => r.cliente_id === v.cliente_id && r.fecha === k)) : null; };
+  // racha: días hábiles seguidos con todo registrado (los días sin visitas no cortan)
+  let racha = 0, d = new Date(); if (alDia(hoy) !== true) d.setDate(d.getDate() - 1);
+  for (let n = 0; n < 60; n++, d.setDate(d.getDate() - 1)) { if (d.getDay() === 0) continue; const a = alDia(ymd(d)); if (a === null) continue; if (!a) break; racha++; }
+  // semana pasada perfecta (lunes a sábado)
+  const lun = new Date(); lun.setDate(lun.getDate() - ((lun.getDay() + 6) % 7) - 7);
+  const sem = [0, 1, 2, 3, 4, 5].map(i => { const x = new Date(lun); x.setDate(x.getDate() + i); return alDia(ymd(x)); }).filter(x => x !== null);
+  const mes = hoy.slice(0, 7), delMes = mias.filter(r => (r.fecha || '').startsWith(mes)), obj = +S.me.obj_visitas || 0;
+  const madr = delMes.filter(r => r.creado && new Date(r.creado).getHours() < 9).length;
+  const nuevos = S.c.filter(c => c.piletero_id === me && String(c.creado || '').startsWith(mes)).length;
+  const prog = new Set(S.v.filter(v => v.repetir !== 'no' || v.fecha >= hoy).map(v => v.cliente_id));
+  const atr = S.c.filter(c => c.piletero_id === me && prog.has(c.id)).filter(c => { const u = S.r.filter(r => r.cliente_id === c.id).map(r => r.fecha).sort().pop(); return u && (new Date(hoy + 'T12:00') - new Date(u + 'T12:00')) / 864e5 > 14; }).length;
+  return [
+    { id: 'racha3', e: '🔥', t: racha >= 7 ? `Racha de ${racha} días` : 'Racha', d: 'Días seguidos con todo registrado', ok: racha >= 3, p: `${racha}/3` },
+    { id: 'semana', e: '🏆', t: 'Semana perfecta', d: 'La semana pasada registraste todo', ok: sem.length > 0 && sem.every(Boolean), p: sem.length ? `${sem.filter(Boolean).length}/${sem.length} días` : 'sin visitas' },
+    { id: 'objetivo', e: '🎯', t: 'Objetivo del mes', d: obj ? `${obj} visitas en el mes` : 'Sin objetivo cargado', ok: obj > 0 && delMes.length >= obj, p: obj ? `${delMes.length}/${obj}` : '—' },
+    { id: 'cien', e: '💯', t: '100 visitas', d: 'Visitas registradas en total', ok: mias.length >= 100, p: `${Math.min(mias.length, 100)}/100` },
+    { id: 'madrugador', e: '🌅', t: 'Madrugador', d: '5 visitas antes de las 9 este mes', ok: madr >= 5, p: `${Math.min(madr, 5)}/5` },
+    { id: 'nuevos', e: '🌱', t: 'Sumando clientes', d: '2 clientes nuevos este mes', ok: nuevos >= 2, p: `${Math.min(nuevos, 2)}/2` },
+    { id: 'aldia', e: '✨', t: 'Nadie esperando', d: 'Ningún cliente con más de 14 días sin visita', ok: prog.size > 0 && S.c.some(c => c.piletero_id === me) && atr === 0, p: atr ? `${atr} atrasado${atr > 1 ? 's' : ''}` : 'al día' },
+  ];
+}
+function logrosHTML() {
+  const l = logros(); if (!l.length) return '';
+  return `<h3 style="margin:18px 0 4px">🏅 Mis logros · ${l.filter(x => x.ok).length}/${l.length}</h3><div class="logros">${l.map(x => `<div class="logro ${x.ok ? '' : 'no'}" title="${esc(x.d)}"><span class="e">${x.e}</span><b>${esc(x.t)}</b><small>${x.ok ? '¡Logrado!' : esc(x.p)}</small></div>`).join('')}</div>`;
+}
+function revisarLogros() {
+  const k = 'jch-logros-' + S.me.id; let ya; try { ya = JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { ya = null; }
+  const ok = logros().filter(x => x.ok);
+  if (ya) ok.filter(x => !ya.includes(x.id)).forEach(x => { pop('A', `<small>${esc(asisNombre())} · nuevo logro</small>${x.e} ¡${esc(x.t)}! ${esc(x.d)}`, 'verLogros'); son('ok'); });
+  try { localStorage.setItem(k, JSON.stringify(ok.map(x => x.id))); } catch (e) {}
+}
 function asisPintar() {
+  setTimeout(montarMapas, 30);
   const sg = $('#asisSug'); if (sg) { const hay = asisCargar().length > 0; sg.hidden = !hay; if (hay) sg.innerHTML = sugChips(false); } const b = $('#asisL'); if (!b) return; b.innerHTML = asisHTML(); b.scrollTop = b.scrollHeight; b.querySelectorAll('img').forEach(im => { im.onload = () => { b.scrollTop = b.scrollHeight; }; }); }
 function abrirAsistente() {
   let p = $('#asis');
   if (!p) {
     p = document.createElement('div'); p.id = 'asis';
-    p.innerHTML = `<div class="asTop"><button class="asYo" data-a="asisRenombrar" aria-label="Cambiar el nombre de tu secretario">${asisAv(38)}<span><b id="asisNom">${esc(asisNombre())}</b><small>Tu secretario ✏️</small></span></button><span class="grow"></span><button class="asX" data-a="micHoja" aria-label="Permiso del micrófono" title="Micrófono">🎤</button><button class="btn sm sec" data-a="asisNuevo">Nueva</button><button class="asX" data-a="asisCerrar" aria-label="Cerrar">✕</button></div><div id="asisL"></div><div id="asisSug" class="asSug"></div><div class="asBar"><textarea id="asisT" rows="1" placeholder="Escribí o mantené 🎤" oninput="this.style.height='auto';this.style.height=Math.min(this.scrollHeight,120)+'px'" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();asisEnviar()}"></textarea><button id="asisMic" class="asB" aria-label="Mantené apretado para hablar"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg></button><button class="asB env" data-a="asisEnv" aria-label="Enviar"><svg viewBox="0 0 24 24"><path d="M4 12l16-8-6 16-2-7z"/></svg></button></div>`;
+    p.innerHTML = `<div class="asTop"><button class="asYo" data-a="asisRenombrar" aria-label="Cambiar el nombre de tu secretario">${asisAv(38)}<span><b id="asisNom">${esc(asisNombre())}</b><small>Tu secretario ✏️</small></span></button><span class="grow"></span><button class="asX" data-a="micHoja" aria-label="Permiso del micrófono" title="Micrófono">🎤</button><button class="btn sm sec" data-a="asisNuevo">Nueva</button><button class="asX" data-a="asisCerrar" aria-label="Cerrar">✕</button></div><div id="asisL"></div><div id="asisSug" class="asSug"></div><div class="asBar"><textarea id="asisT" rows="1" placeholder="Escribí o mantené 🎤" oninput="this.style.height='auto';this.style.height=Math.min(this.scrollHeight,120)+'px'" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();asisEnviar()}"></textarea><input type="file" id="asisFotoIn" accept="image/*" hidden><button class="asB" data-a="asisFoto" aria-label="Mandar una foto"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button><button id="asisMic" class="asB" aria-label="Mantené apretado para hablar"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg></button><button class="asB env" data-a="asisEnv" aria-label="Enviar"><svg viewBox="0 0 24 24"><path d="M4 12l16-8-6 16-2-7z"/></svg></button></div>`;
     document.body.appendChild(p);
+    p.querySelector('#asisFotoIn').addEventListener('change', async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { asisFoto = await achicar(f, 1280); asisFotoPintar(); $('#asisT')?.focus(); } catch (x) { toast(x.message); } });
     const m2 = p.querySelector('#asisMic'); let t2 = 0;
     m2.addEventListener('contextmenu', e => e.preventDefault());
     m2.addEventListener('pointerdown', e => { e.preventDefault(); try { m2.setPointerCapture(e.pointerId); } catch (x) {} t2 = Date.now(); if (asisDictar(txt => { if (txt) asisEnviar(txt, true); }, true)) m2.classList.add('on'); });
@@ -2572,21 +2683,37 @@ function asisDictar(alTerminar, enTexto) {
     return true;
   } catch (e) { asisRec = null; toast('No pude usar el micrófono'); return false; }
 }
+let asisFoto = null;
+function asisFotoPintar() {
+  let b = $('#asisFotoP'); const bar = $('#asis .asBar'); if (!bar) return;
+  if (!asisFoto) { b?.remove(); return; }
+  if (!b) { b = document.createElement('div'); b.id = 'asisFotoP'; b.className = 'asFotoP'; bar.parentNode.insertBefore(b, bar); }
+  b.innerHTML = `<img src="${asisFoto}" alt="Foto para mandar"><small>Foto lista. Escribí qué hago con ella (ej: "registrá la visita a York de hoy y subí la foto").</small><button class="asX" data-a="asisFotoX" aria-label="Sacar la foto">✕</button>`;
+}
+function miniFoto(dataURL) {
+  return new Promise(ok => { const im = new Image(); im.onload = () => { const k = Math.min(1, 360 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); ok(c.toDataURL('image/jpeg', .6)); }; im.onerror = () => ok(null); im.src = dataURL; });
+}
 async function asisEnviar(txt, voz) {
-  const t = $('#asisT'); txt = (txt ?? (t ? t.value : '')).trim(); if (!txt || asisOcupado) return;
+  const t = $('#asisT'); txt = (txt ?? (t ? t.value : '')).trim(); const foto = asisFoto; if ((!txt && !foto) || asisOcupado) return;
+  if (!txt) txt = 'Mirá esta foto';
   if (t) { t.value = ''; t.style.height = 'auto'; }
   const l = asisCargar(), hist = l.filter(m => !m.error).map(m => ({ role: m.role, content: m.content + ((m.pend || []).length ? '\n[' + m.pend.map(p => (p.estado === 'ok' ? 'CONFIRMADO: ' : p.estado === 'no' ? 'DESCARTADO: ' : 'PENDIENTE: ') + (p.resumen || p.tool)).join(' | ') + ']' : '') }));
   if (hist[0] && hist[0].role === 'assistant') hist.unshift({ role: 'user', content: '(Mensajes automáticos de las rutinas del asistente)' });
-  l.push({ role: 'user', content: txt, voz: !!voz }); asisOcupado = true; asisPintar(); asisGuardar();
+  let fotoRef = null, fotoMini = null;
+  if (foto) { asisFoto = null; asisFotoPintar(); fotoMini = await miniFoto(foto); }
+  l.push({ role: 'user', content: txt, voz: !!voz, fotoMini }); asisOcupado = true; asisPintar(); asisGuardar();
   try {
     let data;
-    if (!sb) { await new Promise(r => setTimeout(r, 700)); data = { texto: 'Modo demo: así te respondería el asistente. Te dejo una vista previa para confirmar.', paneles: /mostr|resumen|mes|semana/i.test(txt) ? [{ titulo: 'Cómo viene el mes', subtitulo: 'Diciembre 2026 (demo)', kpis: [{ t: 'Visitas', v: 107 }, { t: 'Facturado', v: 5970405, dinero: true }, { t: 'Sin cobrar', v: 999825, dinero: true, alerta: true }, { t: 'Para rendir', v: 698448, dinero: true }], barras: [{ titulo: 'Visitas por piletero', items: [{ t: 'Luks', v: 38 }, { t: 'Sofía', v: 33 }, { t: 'José', v: 30 }, { t: 'Nico', v: 6 }] }], listas: [{ titulo: 'Stock por reponer', rojo: true, items: ['Alguicida: 0 (mín. 5)', 'Clarificador: 0 (mín. 5)'] }] }] : [], pendientes: [{ tool: 'registrar_visita', args: {}, resumen: 'Visita de mantenimiento en ' + (S.c[0]?.nombre || 'un cliente') + ' hoy', detalle: { nota: txt } }] }; }
+    if (!sb) { await new Promise(r => setTimeout(r, 700)); data = /ruta|recorrido/i.test(txt) ? { texto: 'Hoy tenés estas visitas, en este orden 👇', rutas: [{ fecha: null, piletero_id: S.me.id }] } : foto ? { texto: 'Se ve el agua clara y el kit marca pH 7,4 y cloro 1,5 👌. Te dejo la visita para confirmar; la foto queda guardada.', pendientes: [{ tool: 'registrar_visita', args: { cliente_id: (S.c.find(c => c.piletero_id === S.me.id) || S.c[0]).id }, resumen: 'Registrar visita a ' + (S.c.find(c => c.piletero_id === S.me.id) || S.c[0]).nombre, detalle: { Fecha: 'hoy', Nota: 'agua clara, pH 7,4, cloro 1,5' } }] } : { texto: 'Modo demo: así te respondería el asistente. Te dejo una vista previa para confirmar.', paneles: /mostr|resumen|mes|semana/i.test(txt) ? [{ titulo: 'Cómo viene el mes', subtitulo: 'Diciembre 2026 (demo)', kpis: [{ t: 'Visitas', v: 107 }, { t: 'Facturado', v: 5970405, dinero: true }, { t: 'Sin cobrar', v: 999825, dinero: true, alerta: true }, { t: 'Para rendir', v: 698448, dinero: true }], barras: [{ titulo: 'Visitas por piletero', items: [{ t: 'Luks', v: 38 }, { t: 'Sofía', v: 33 }, { t: 'José', v: 30 }, { t: 'Nico', v: 6 }] }], listas: [{ titulo: 'Stock por reponer', rojo: true, items: ['Alguicida: 0 (mín. 5)', 'Clarificador: 0 (mín. 5)'] }] }] : [], pendientes: [{ tool: 'registrar_visita', args: {}, resumen: 'Visita de mantenimiento en ' + (S.c[0]?.nombre || 'un cliente') + ' hoy', detalle: { nota: txt } }] }; }
     else {
-      const r = await sb.functions.invoke('asistente', { body: { texto: txt, historial: hist, nombre_asistente: asisNombre() } });
+      if (foto) fotoRef = await JCFotos.subir(sb, foto, `asistente/${S.me.id}`);
+      const r = await sb.functions.invoke('asistente', { body: { texto: txt, historial: hist, nombre_asistente: asisNombre(), imagen: foto ? { media_type: 'image/jpeg', data: foto.split(',')[1] } : undefined } });
       if (r.error) { let m = r.error.message; try { const j = await r.error.context.json(); m = j.error || m; } catch (e) {} throw new Error(m); }
       data = r.data; if (data.error) throw new Error(data.error);
     }
-    l.push({ role: 'assistant', content: data.texto || 'Listo.', pend: data.pendientes || [], paneles: data.paneles || [] }); son('ok');
+    if (!sb && foto) fotoRef = foto;
+    const pend = (data.pendientes || []).map(p => p.tool === 'registrar_visita' && fotoRef ? { ...p, foto: fotoRef, detalle: { ...(p.detalle || {}), Foto: '📷 se guarda en la visita' } } : p);
+    l.push({ role: 'assistant', content: data.texto || 'Listo.', pend, paneles: data.paneles || [], rutas: data.rutas || [] }); son('ok');
   } catch (e) { l.push({ role: 'assistant', content: e.message || 'No pude contactar al asistente', error: true }); }
   asisOcupado = false; asisGuardar(); asisPintar();
 }
@@ -2608,7 +2735,13 @@ async function asisConfirmar(i, j) {
       if (r.data?.error) throw new Error(r.data.error);
       const yo = S.me.id; await load(); S.me = P(yo); await cargarTrabajos();
     }
-    p.estado = 'ok'; p.okTxt = p.usandoAlt ? p.alt.ok : p.si ? 'Registrado' : null; son('ok'); try { renderAll(); } catch (e) {}
+    if (p.foto && p.tool === 'registrar_visita') {
+      const f = p.args.fecha || ymd(new Date()), rr = S.r.filter(x => x.cliente_id === p.args.cliente_id && x.fecha === f).sort((a, b) => String(b.creado || '').localeCompare(String(a.creado || '')))[0];
+      const row = { realizada_id: rr ? rr.id : null, cliente_id: p.args.cliente_id, data: p.foto, tipo: 'despues' };
+      try { if (sb) { const x = await sb.from('fotos').insert(row).select().single(); if (x.error) throw x.error; S.fo.push(x.data); } else S.fo.push({ id: crypto.randomUUID(), creado: new Date().toISOString(), ...row }); p.okTxt = 'Registrado con la foto 📷'; }
+      catch (e) { p.okTxt = 'Registrado (la foto no se pudo guardar: ' + (e.message || e) + ')'; }
+    }
+    p.estado = 'ok'; p.okTxt = p.okTxt || (p.usandoAlt ? p.alt.ok : p.si ? 'Registrado' : null); son('ok'); try { renderAll(); } catch (e) {}
   } catch (e) { p.estado = 'err'; p.error = e.message; }
   asisGuardar(); asisPintar();
 }
@@ -2885,6 +3018,9 @@ async function act(e) {
     case 'asisEj': return asisEnviar(d.id);
     case 'asisCerrar': return asisCerrar();
     case 'abrirAsis': return abrirAsistente();
+    case 'verLogros': asisCerrar(); go('perfil'); return setTimeout(() => document.querySelector('.logros')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 200);
+    case 'asisFoto': return $('#asisFotoIn')?.click();
+    case 'asisFotoX': asisFoto = null; return asisFotoPintar();
     case 'asisRenombrar': return asisRenombrar();
     case 'asnOk': { const v = $('#asnN').value.trim().slice(0, 24); try { v ? localStorage.setItem(ASN(), v) : localStorage.removeItem(ASN()); } catch (e) {} closeSheet(); if ($('#asisNom')) $('#asisNom').textContent = asisNombre(); asisPintar(); return toast('Listo, ahora me llamo ' + asisNombre()); }
     case 'asnDef': { try { localStorage.removeItem(ASN()); } catch (e) {} closeSheet(); if ($('#asisNom')) $('#asisNom').textContent = asisNombre(); asisPintar(); return; }

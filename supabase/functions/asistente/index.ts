@@ -33,6 +33,7 @@ async function servidor(nombre: string, a: any) {
 }
 
 // Panel visual: la app lo dibuja como tarjeta (imagen para compartir).
+const RUTA = { name: "mostrar_ruta", description: "Muestra en el chat un minimapa con la ruta de visitas de un día, numeradas en el orden en que conviene hacerlas, con botón para abrirla en Google Maps. Usalo cuando pregunten por la ruta, el recorrido o qué visitas tienen un día.", input_schema: { type: "object", properties: { fecha: { type: "string", description: "AAAA-MM-DD, por defecto hoy" }, piletero_id: { type: "string", description: "Solo coordinación: la ruta de otra persona" } } } };
 const PANEL = { name: "mostrar_panel", description: "Muestra un panel visual (tarjeta con números grandes y gráficos de barras) en el chat, que se puede compartir como imagen. Usalo cuando pidan ver un resumen, cómo vino la semana o el mes, comparar pileteros, etc. Primero conseguí los números con las otras herramientas; nunca inventes cifras.", input_schema: { type: "object", required: ["titulo"], properties: { titulo: { type: "string" }, subtitulo: { type: "string" }, kpis: { type: "array", description: "2 a 6 números destacados", items: { type: "object", required: ["t", "v"], properties: { t: { type: "string" }, v: { type: "number" }, dinero: { type: "boolean" }, alerta: { type: "boolean" } } } }, barras: { type: "array", description: "Gráficos de barras horizontales", items: { type: "object", required: ["titulo", "items"], properties: { titulo: { type: "string" }, dinero: { type: "boolean" }, items: { type: "array", items: { type: "object", required: ["t", "v"], properties: { t: { type: "string" }, v: { type: "number" } } } } } } }, listas: { type: "array", items: { type: "object", required: ["titulo", "items"], properties: { titulo: { type: "string" }, rojo: { type: "boolean" }, items: { type: "array", items: { type: "string" } } } } } } } };
 
 // Acciones que ejecuta la propia app al confirmar (necesitan ubicar la dirección en el mapa, etc.).
@@ -113,6 +114,8 @@ Cómo trabajás:
 - Podés preparar varias cosas en un mensaje (por ejemplo tres visitas): cada una queda con su botón.
 - Reglas de plata: en un trabajo la empresa se queda el 20% salvo que digan otro porcentaje; responsable y empleados cobran un monto fijo; el resto es materiales. Si un producto salió de Farina, usá de_farina.
 - Respondé corto, en español rioplatense, sin tablas ni markdown pesado. Si te preguntan algo de los datos (ruta de hoy, qué falta cobrar), contestá con lo que devuelven las herramientas.
+- Si preguntan por la ruta o el recorrido de un día, llamá mostrar_ruta (la app dibuja el minimapa); no hace falta listar todas las direcciones.
+- Si mandan una foto: describí en una línea lo que se ve (color y transparencia del agua; si es un kit o tira de medición, leé pH y cloro). Si piden registrar la visita, poné eso en la nota (ej. "agua clara, pH 7,4, cloro 1,5") y decí que la foto queda guardada en la visita al confirmar. Si el agua se ve verde o turbia, sugerí qué hacer con los productos de la empresa.
 - Si piden ver un resumen o "mostrame" algo con números (cómo vino la semana o el mes, comparar pileteros, facturación, stock), además de responder mostrá un panel con mostrar_panel.
 - Para administración: podés explicar números (facturación, cobros, quién debe rendir cuánto con cuentas_equipo, diferencias de stock con movimientos_stock, deuda con Farina, abonos y facturas). Si algo no cierra, mostrá de dónde sale cada número y qué revisar. No inventes cifras: usá las herramientas.${mem}`;
 }
@@ -134,7 +137,7 @@ async function herramientas(yo: Yo) {
     if (s.properties) delete s.properties.confirmar;
     return { name: t.name, description: t.description, input_schema: s };
   });
-  l.push(...LOCALES.map((t) => ({ ...t })), { ...PANEL });
+  l.push(...LOCALES.map((t) => ({ ...t })), { ...PANEL }, { ...RUTA });
   if (yo.gestor) l.push(...SERVIDOR.map((t) => ({ ...t })));
   if (l.length) (l[l.length - 1] as any).cache_control = { type: "ephemeral" };
   return l;
@@ -162,13 +165,15 @@ Deno.serve(async (req) => {
     const historial = (Array.isArray(body.historial) ? body.historial : []).slice(-12)
       .filter((m: any) => m && ["user", "assistant"].includes(m.role) && typeof m.content === "string" && m.content.trim())
       .map((m: any) => ({ role: m.role, content: m.content.slice(0, 2000) }));
-    const texto = String(body.texto || "").trim().slice(0, 2000);
+    const img = body.imagen && typeof body.imagen.data === "string" && /^image\/(jpeg|png|webp)$/.test(body.imagen.media_type || "") && body.imagen.data.length < 2_500_000 ? body.imagen : null;
+    const texto = (String(body.texto || "").trim() || (img ? "Mirá esta foto." : "")).slice(0, 2000);
     if (!texto) return json({ error: "Escribí o dictá qué necesitás" }, 400);
     while (historial.length && historial[0].role !== "user") historial.shift();
     const msgs: any[] = [...historial, { role: "user", content: `[${fechaHoy()}] ${texto}` }];
     // la API pide alternar roles
     for (let i = msgs.length - 1; i > 0; i--) if (msgs[i].role === msgs[i - 1].role) { msgs[i - 1].content += "\n" + msgs[i].content; msgs.splice(i, 1); }
-    const [tools, mem] = await Promise.all([herramientas(yo), memoria(yo)]), pendientes: any[] = [], paneles: any[] = [];
+    if (img) { const u = msgs[msgs.length - 1]; u.content = [{ type: "image", source: { type: "base64", media_type: img.media_type, data: img.data } }, { type: "text", text: u.content + "\n[Adjuntó una foto. Si registrás una visita con esta foto, la app la guarda en esa visita al confirmar.]" }]; }
+    const [tools, mem] = await Promise.all([herramientas(yo), memoria(yo)]), pendientes: any[] = [], paneles: any[] = [], rutas: any[] = [];
     let uso = { entrada: 0, salida: 0 };
     for (let vuelta = 0; vuelta < 8; vuelta++) {
       const r = await claude({ model: MODELO, max_tokens: 3000, thinking: { type: "disabled" }, system: [{ type: "text", text: sistema(yo, mem, String(body.nombre_asistente || "").replace(/[^\p{L}\p{N} .'-]/gu, "").slice(0, 30)), cache_control: { type: "ephemeral" } }], tools, messages: msgs });
@@ -177,12 +182,18 @@ Deno.serve(async (req) => {
       const usos = (r.content || []).filter((b: any) => b.type === "tool_use");
       if (r.stop_reason !== "tool_use" || !usos.length) {
         const txt = (r.content || []).filter((b: any) => b.type === "text").map((b: any) => b.text).join("\n").trim();
-        return json({ texto: txt || (pendientes.length ? "Revisá y confirmá:" : paneles.length ? "Acá va:" : "Listo."), pendientes, paneles, uso });
+        return json({ texto: txt || (pendientes.length ? "Revisá y confirmá:" : paneles.length || rutas.length ? "Acá va:" : "Listo."), pendientes, paneles, rutas, uso });
       }
       const resultados: any[] = [];
       for (const b of usos) {
         let out: any;
         try {
+          if (b.name === "mostrar_ruta") {
+            const a = b.input || {};
+            rutas.push({ fecha: /^\d{4}-\d{2}-\d{2}$/.test(a.fecha || "") ? a.fecha : null, piletero_id: yo.gestor && a.piletero_id ? a.piletero_id : yo.id });
+            resultados.push({ type: "tool_result", tool_use_id: b.id, content: JSON.stringify({ ok: true, nota: "La app muestra el minimapa con las visitas numeradas. Si además tenés los datos, decí cuántas visitas son y cuál es la primera, en una o dos líneas." }) });
+            continue;
+          }
           if (b.name === "mostrar_panel") {
             paneles.push(b.input || {});
             resultados.push({ type: "tool_result", tool_use_id: b.id, content: JSON.stringify({ ok: true, nota: "Panel mostrado. Acompañalo con una o dos líneas, sin repetir todos los números." }) });
