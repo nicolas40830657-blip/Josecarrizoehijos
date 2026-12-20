@@ -327,10 +327,6 @@ body.asisOn .pops,body.enEq .pops,body.oyendo .pops{display:none}
 .nRuta{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;color:#fff;font:700 13px/1 var(--f, system-ui);border:2px solid #fff;box-shadow:0 2px 6px #0b254555}
 .asFotoP{display:flex;align-items:center;gap:8px;padding:6px 12px 0}.asFotoP img{width:46px;height:46px;object-fit:cover;border-radius:10px}.asFotoP small{flex:1;color:var(--g600)}
 .asM.yo img.asFotoM{display:block;max-width:180px;border-radius:12px;margin:0 0 6px auto}
-.logros{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:6px 0 4px}
-.logro{background:#fff;border:1px solid var(--g200);border-radius:16px;padding:10px 6px;text-align:center}
-.logro .e{font-size:28px;line-height:1.1;display:block}.logro b{display:block;font-size:12px;margin-top:4px;line-height:1.2}.logro small{display:block;font-size:11px;color:var(--g600);margin-top:2px}
-.logro.no{opacity:.5;filter:grayscale(1)}.logro.no .e{opacity:.7}
 .asRut{display:block;font-size:12px;font-weight:700;color:#1F63E8;text-transform:uppercase;letter-spacing:.4px;margin-bottom:4px}
 .rutF{border:1px solid var(--g200);border-radius:16px;padding:12px 14px;margin:10px 0}.rutF .sw{display:flex;align-items:center;gap:10px}
 .rutF input[type=checkbox]{-webkit-appearance:checkbox;appearance:auto;width:24px;height:24px;min-height:0;flex:none;margin:0;padding:0;border:0;box-shadow:none;accent-color:#1F63E8}.rutF .sw b{font-size:16px;color:var(--ink)}.rutF p{margin:4px 0 8px;font-size:13px;color:var(--g600)}.rutF .fila{display:flex;gap:8px}.rutF select{flex:1;margin:0}
@@ -1512,12 +1508,12 @@ function renderPerfil() {
   const cab = likesWidget() + `<div class="avatar" style="background:${m.foto ? `center/cover url(${m.foto})` : m.color}">${m.foto ? '' : esc(m.nombre[0] || '?')}</div><label class="up">Cambiar foto<input type="file" id="foto" accept="image/*"></label><h1>${esc(m.nombre)}</h1><p class="sub">${isCoord() ? 'Coordinador · ' : S.me.rol === 'administrador' ? 'Administración · ' : ''}${mine} clientes · ${tl.length} herramientas</p>`;
   const cuenta = `${plg('cobro', '💳', 'Mis datos para cobrar', m.pago_alias ? 'Alias: ' + esc(m.pago_alias) : m.pago_cbu ? 'CBU cargado' : 'Todavía sin cargar', `<div class="cobro"><p class="sub" style="margin:0 0 10px">Tus clientes los ven en su app para pagarte por transferencia.</p><label>Alias<input id="pgA" value="${esc(m.pago_alias)}" placeholder="Ej: pileta.jose.mp" autocapitalize="off"></label><label>CBU o CVU<input id="pgC" value="${esc(m.pago_cbu)}" inputmode="numeric" placeholder="22 números"></label><label>Titular de la cuenta<input id="pgT" value="${esc(m.pago_titular)}" placeholder="Nombre y apellido"></label><label>Banco o billetera<input id="pgB" value="${esc(m.pago_banco)}" placeholder="Ej: Mercado Pago, Banco Nación"></label><button class="btn" data-a="guardarCobro" style="margin-top:0">Guardar datos para cobrar</button></div>`)}${plg('push', '🔔', 'Notificaciones', 'Qué avisos te llegan a este celular', '<div class="cobro" id="pushBox"></div>')}${plg('color', '🎨', 'Tu color en el mapa', `<i class="dot" style="background:${m.color};display:inline-block;vertical-align:middle;margin-right:6px"></i>Tocá para cambiarlo`, `<div class="sw">${COLORS.map(c => `<button class="swb ${c === m.color ? 'on' : ''}" style="background:${c}" data-a="color" data-id="${c}" aria-label="Color ${c}"></button>`).join('')}</div>`)}${plg('herr', '🧰', `Mis herramientas (${tl.length})`, tl.length ? tl.slice(0, 3).map(h => esc(h.nombre)).join(', ') + (tl.length > 3 ? '…' : '') : 'Todavía no tenés herramientas', `${tl.length ? tl.map(h => `<div class="row"><div class="grow"><b>${esc(h.nombre)}</b><small>${esc(where(h))}</small></div><button class="btn sm sec" data-a="${h.propietario_id ? 'borrarH' : 'devolver'}" data-id="${h.id}">${h.propietario_id ? 'Quitar' : 'Devolver'}</button></div>`).join('') : '<p class="note">Todavía no tenés herramientas. Agregá las tuyas o tomá una del inventario con “Usar”.</p>'}<button class="btn sec" data-a="nuevaHP">+ Agregar herramienta propia</button>`)}`;
   if (isGestor()) {
-    $('#perfil').innerHTML = cab + logrosHTML() + tilesHTML() + `<button class="btn verapp" data-a="verApp" style="margin-top:14px">📱 Ver app Mi pileta <small>Así ven tus clientes sus fotos</small></button><button class="btn sec" data-a="tourEq">👋 Ver el recorrido de la app</button><button class="btn sec" data-a="salir" style="margin-top:24px">Cerrar sesión</button>`;
+    $('#perfil').innerHTML = cab + tilesHTML() + `<button class="btn verapp" data-a="verApp" style="margin-top:14px">📱 Ver app Mi pileta <small>Así ven tus clientes sus fotos</small></button><button class="btn sec" data-a="tourEq">👋 Ver el recorrido de la app</button><button class="btn sec" data-a="salir" style="margin-top:24px">Cerrar sesión</button>`;
     const sb2 = document.getElementById('secBody');
     if (S.sec && sb2) { sb2.innerHTML = secContenido(S.sec, cuenta); montarPush(); montarObj(); }
     return;
   }
-  $('#perfil').innerHTML = cab + logrosHTML() + `${objetivosHTML()}${trabajosSemanaHTML()}${gananciasHTML()}` + `${plg('cobro', '💳', 'Mis datos para cobrar', m.pago_alias ? 'Alias: ' + esc(m.pago_alias) : m.pago_cbu ? 'CBU cargado' : 'Todavía sin cargar', `<div class="cobro"><p class="sub" style="margin:0 0 10px">Tus clientes los ven en su app para pagarte por transferencia.</p><label>Alias<input id="pgA" value="${esc(m.pago_alias)}" placeholder="Ej: pileta.jose.mp" autocapitalize="off"></label><label>CBU o CVU<input id="pgC" value="${esc(m.pago_cbu)}" inputmode="numeric" placeholder="22 números"></label><label>Titular de la cuenta<input id="pgT" value="${esc(m.pago_titular)}" placeholder="Nombre y apellido"></label><label>Banco o billetera<input id="pgB" value="${esc(m.pago_banco)}" placeholder="Ej: Mercado Pago, Banco Nación"></label><button class="btn" data-a="guardarCobro" style="margin-top:0">Guardar datos para cobrar</button></div>`)}<button class="btn verapp" data-a="verApp" style="margin-top:14px">📱 Ver app Mi pileta <small>Así ven tus clientes sus fotos</small></button><button class="btn sec" data-a="tourEq">👋 Ver el recorrido de la app</button>${plg('push', '🔔', 'Notificaciones', 'Qué avisos te llegan a este celular', '<div class="cobro" id="pushBox"></div>')}${plg('color', '🎨', 'Tu color en el mapa', `<i class="dot" style="background:${m.color};display:inline-block;vertical-align:middle;margin-right:6px"></i>Tocá para cambiarlo`, `<div class="sw">${COLORS.map(c => `<button class="swb ${c === m.color ? 'on' : ''}" style="background:${c}" data-a="color" data-id="${c}" aria-label="Color ${c}"></button>`).join('')}</div>`)}${plg('herr', '🧰', `Mis herramientas (${tl.length})`, tl.length ? tl.slice(0, 3).map(h => esc(h.nombre)).join(', ') + (tl.length > 3 ? '…' : '') : 'Todavía no tenés herramientas', `${tl.length ? tl.map(h => `<div class="row"><div class="grow"><b>${esc(h.nombre)}</b><small>${esc(where(h))}</small></div><button class="btn sm sec" data-a="${h.propietario_id ? 'borrarH' : 'devolver'}" data-id="${h.id}">${h.propietario_id ? 'Quitar' : 'Devolver'}</button></div>`).join('') : '<p class="note">Todavía no tenés herramientas. Agregá las tuyas o tomá una del inventario con “Usar”.</p>'}<button class="btn sec" data-a="nuevaHP">+ Agregar herramienta propia</button>`)}<button class="btn sec" data-a="salir" style="margin-top:24px">Cerrar sesión</button>`;
+  $('#perfil').innerHTML = cab + `${objetivosHTML()}${trabajosSemanaHTML()}${gananciasHTML()}` + `${plg('cobro', '💳', 'Mis datos para cobrar', m.pago_alias ? 'Alias: ' + esc(m.pago_alias) : m.pago_cbu ? 'CBU cargado' : 'Todavía sin cargar', `<div class="cobro"><p class="sub" style="margin:0 0 10px">Tus clientes los ven en su app para pagarte por transferencia.</p><label>Alias<input id="pgA" value="${esc(m.pago_alias)}" placeholder="Ej: pileta.jose.mp" autocapitalize="off"></label><label>CBU o CVU<input id="pgC" value="${esc(m.pago_cbu)}" inputmode="numeric" placeholder="22 números"></label><label>Titular de la cuenta<input id="pgT" value="${esc(m.pago_titular)}" placeholder="Nombre y apellido"></label><label>Banco o billetera<input id="pgB" value="${esc(m.pago_banco)}" placeholder="Ej: Mercado Pago, Banco Nación"></label><button class="btn" data-a="guardarCobro" style="margin-top:0">Guardar datos para cobrar</button></div>`)}<button class="btn verapp" data-a="verApp" style="margin-top:14px">📱 Ver app Mi pileta <small>Así ven tus clientes sus fotos</small></button><button class="btn sec" data-a="tourEq">👋 Ver el recorrido de la app</button>${plg('push', '🔔', 'Notificaciones', 'Qué avisos te llegan a este celular', '<div class="cobro" id="pushBox"></div>')}${plg('color', '🎨', 'Tu color en el mapa', `<i class="dot" style="background:${m.color};display:inline-block;vertical-align:middle;margin-right:6px"></i>Tocá para cambiarlo`, `<div class="sw">${COLORS.map(c => `<button class="swb ${c === m.color ? 'on' : ''}" style="background:${c}" data-a="color" data-id="${c}" aria-label="Color ${c}"></button>`).join('')}</div>`)}${plg('herr', '🧰', `Mis herramientas (${tl.length})`, tl.length ? tl.slice(0, 3).map(h => esc(h.nombre)).join(', ') + (tl.length > 3 ? '…' : '') : 'Todavía no tenés herramientas', `${tl.length ? tl.map(h => `<div class="row"><div class="grow"><b>${esc(h.nombre)}</b><small>${esc(where(h))}</small></div><button class="btn sm sec" data-a="${h.propietario_id ? 'borrarH' : 'devolver'}" data-id="${h.id}">${h.propietario_id ? 'Quitar' : 'Devolver'}</button></div>`).join('') : '<p class="note">Todavía no tenés herramientas. Agregá las tuyas o tomá una del inventario con “Usar”.</p>'}<button class="btn sec" data-a="nuevaHP">+ Agregar herramienta propia</button>`)}<button class="btn sec" data-a="salir" style="margin-top:24px">Cerrar sesión</button>`;
   montarPush(); montarObj();
 }
 // Reparto de cada trabajo: se fija a mano en % o en $ (piletero / empresa; lo que sobra queda para materiales u otros gastos)
@@ -2564,43 +2560,6 @@ function gotaAnimo() {
   mic.title = est === 'feliz' ? '¡Registraste todo hoy!' : est === 'preocupada' ? 'Hay visitas sin registrar' : '';
   if (gotaAntes !== null && gotaAntes !== 'feliz' && est === 'feliz') pop('A', `<small>${esc(asisNombre())}</small>🎉 ¡Registraste todo hoy! Bien ahí`, 'abrirAsis');
   gotaAntes = est;
-  revisarLogros();
-}
-// ── Logros
-function logros() {
-  if (!S.me || !S.r) return [];
-  const me = S.me.id, hoy = ymd(new Date()), mias = S.r.filter(r => r.piletero_id === me);
-  const alDia = k => { const vs = visitasDe(k, me); return vs.length ? vs.every(v => S.r.some(r => r.cliente_id === v.cliente_id && r.fecha === k)) : null; };
-  // racha: días hábiles seguidos con todo registrado (los días sin visitas no cortan)
-  let racha = 0, d = new Date(); if (alDia(hoy) !== true) d.setDate(d.getDate() - 1);
-  for (let n = 0; n < 60; n++, d.setDate(d.getDate() - 1)) { if (d.getDay() === 0) continue; const a = alDia(ymd(d)); if (a === null) continue; if (!a) break; racha++; }
-  // semana pasada perfecta (lunes a sábado)
-  const lun = new Date(); lun.setDate(lun.getDate() - ((lun.getDay() + 6) % 7) - 7);
-  const sem = [0, 1, 2, 3, 4, 5].map(i => { const x = new Date(lun); x.setDate(x.getDate() + i); return alDia(ymd(x)); }).filter(x => x !== null);
-  const mes = hoy.slice(0, 7), delMes = mias.filter(r => (r.fecha || '').startsWith(mes)), obj = +S.me.obj_visitas || 0;
-  const madr = delMes.filter(r => r.creado && new Date(r.creado).getHours() < 9).length;
-  const nuevos = S.c.filter(c => c.piletero_id === me && String(c.creado || '').startsWith(mes)).length;
-  const prog = new Set(S.v.filter(v => v.repetir !== 'no' || v.fecha >= hoy).map(v => v.cliente_id));
-  const atr = S.c.filter(c => c.piletero_id === me && prog.has(c.id)).filter(c => { const u = S.r.filter(r => r.cliente_id === c.id).map(r => r.fecha).sort().pop(); return u && (new Date(hoy + 'T12:00') - new Date(u + 'T12:00')) / 864e5 > 14; }).length;
-  return [
-    { id: 'racha3', e: '🔥', t: racha >= 7 ? `Racha de ${racha} días` : 'Racha', d: 'Días seguidos con todo registrado', ok: racha >= 3, p: `${racha}/3` },
-    { id: 'semana', e: '🏆', t: 'Semana perfecta', d: 'La semana pasada registraste todo', ok: sem.length > 0 && sem.every(Boolean), p: sem.length ? `${sem.filter(Boolean).length}/${sem.length} días` : 'sin visitas' },
-    { id: 'objetivo', e: '🎯', t: 'Objetivo del mes', d: obj ? `${obj} visitas en el mes` : 'Sin objetivo cargado', ok: obj > 0 && delMes.length >= obj, p: obj ? `${delMes.length}/${obj}` : '—' },
-    { id: 'cien', e: '💯', t: '100 visitas', d: 'Visitas registradas en total', ok: mias.length >= 100, p: `${Math.min(mias.length, 100)}/100` },
-    { id: 'madrugador', e: '🌅', t: 'Madrugador', d: '5 visitas antes de las 9 este mes', ok: madr >= 5, p: `${Math.min(madr, 5)}/5` },
-    { id: 'nuevos', e: '🌱', t: 'Sumando clientes', d: '2 clientes nuevos este mes', ok: nuevos >= 2, p: `${Math.min(nuevos, 2)}/2` },
-    { id: 'aldia', e: '✨', t: 'Nadie esperando', d: 'Ningún cliente con más de 14 días sin visita', ok: prog.size > 0 && S.c.some(c => c.piletero_id === me) && atr === 0, p: atr ? `${atr} atrasado${atr > 1 ? 's' : ''}` : 'al día' },
-  ];
-}
-function logrosHTML() {
-  const l = logros(); if (!l.length) return '';
-  return `<h3 style="margin:18px 0 4px">🏅 Mis logros · ${l.filter(x => x.ok).length}/${l.length}</h3><div class="logros">${l.map(x => `<div class="logro ${x.ok ? '' : 'no'}" title="${esc(x.d)}"><span class="e">${x.e}</span><b>${esc(x.t)}</b><small>${x.ok ? '¡Logrado!' : esc(x.p)}</small></div>`).join('')}</div>`;
-}
-function revisarLogros() {
-  const k = 'jch-logros-' + S.me.id; let ya; try { ya = JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { ya = null; }
-  const ok = logros().filter(x => x.ok);
-  if (ya) ok.filter(x => !ya.includes(x.id)).forEach(x => { pop('A', `<small>${esc(asisNombre())} · nuevo logro</small>${x.e} ¡${esc(x.t)}! ${esc(x.d)}`, 'verLogros'); son('ok'); });
-  try { localStorage.setItem(k, JSON.stringify(ok.map(x => x.id))); } catch (e) {}
 }
 function asisPintar() {
   setTimeout(montarMapas, 30);
@@ -3018,7 +2977,6 @@ async function act(e) {
     case 'asisEj': return asisEnviar(d.id);
     case 'asisCerrar': return asisCerrar();
     case 'abrirAsis': return abrirAsistente();
-    case 'verLogros': asisCerrar(); go('perfil'); return setTimeout(() => document.querySelector('.logros')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 200);
     case 'asisFoto': return $('#asisFotoIn')?.click();
     case 'asisFotoX': asisFoto = null; return asisFotoPintar();
     case 'asisRenombrar': return asisRenombrar();
