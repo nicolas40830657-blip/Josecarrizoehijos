@@ -2609,7 +2609,6 @@ async function micPermitir() {
   } catch (e) {
     est.innerHTML = '⚠️ El ' + (IOS ? 'iPad/iPhone' : 'navegador') + ' tiene el micrófono <b>bloqueado</b> para la app. Seguí estos pasos:'; ay.hidden = false; ay.innerHTML = micAyudaHTML(); return;
   }
-  if (GRABA && sb && !vozSinClave) { micError = null; est.innerHTML = '✅ ¡Listo! Ya podés mantener apretada la gota y hablarle.'; navigator.vibrate?.(20); setTimeout(() => { if ($('#micEstado')) closeSheet(); }, 1800); return; }
   if (!SR) { est.innerHTML = '✅ Micrófono permitido, pero este ' + (IOS ? 'iPad/iPhone no tiene dictado dentro de la app instalada.' : 'navegador no tiene dictado.'); ay.hidden = false; ay.innerHTML = micAyudaHTML(); return; }
   // Pide también el permiso de dictado (en iPhone/iPad es otro aviso) dentro del mismo toque
   est.textContent = 'Probando el dictado… decí algo 🎙️';
@@ -2627,51 +2626,7 @@ async function micPermitir() {
     r.start(); setTimeout(() => { try { r.stop(); } catch (e) {} }, 2500);
   } catch (e) { est.innerHTML = '⚠️ No pude probar el dictado. Seguí estos pasos:'; ay.hidden = false; ay.innerHTML = micAyudaHTML(); }
 }
-// Voz grabada: graba mientras está apretado y la función "transcribir" (Whisper) lo pasa a texto.
-// Anda igual en iPhone (app instalada o Safari) y en Android; el dictado del navegador queda de respaldo.
-const GRABA = !!(navigator.mediaDevices?.getUserMedia && window.MediaRecorder);
-let vozSinClave = false;
-function asisGrabar(alTerminar, enTexto) {
-  if (asisRec) return false;
-  const t = enTexto ? $('#asisT') : null, base = t ? t.value.trim() : '';
-  const g = { partes: [], soltado: false, t0: 0 };
-  const fin = txt => {
-    asisRec = null; document.body.classList.remove('oyendo'); $('#asisMic')?.classList.remove('on'); mic.classList.remove('on'); $('#heard').hidden = true;
-    if (t && txt) { t.value = (base ? base + ' ' : '') + txt; t.dispatchEvent(new Event('input')); }
-    if (alTerminar) alTerminar(t ? t.value.trim() : txt);
-  };
-  const terminar = async () => {
-    g.soltado = true;
-    if (!g.rec) return;   // todavía pidiendo permiso: se corta cuando llegue
-    const blob = await new Promise(ok => { g.rec.onstop = () => { g.st.getTracks().forEach(x => x.stop()); ok(Date.now() - g.t0 < 600 ? null : new Blob(g.partes, { type: g.tipo })); }; try { g.rec.stop(); } catch (e) { ok(null); } });
-    if (!blob) return fin('');
-    if (!t) { $('#heard').hidden = false; $('#heard').textContent = 'Pasando a texto…'; }
-    try {
-      const b64 = await new Promise((ok, mal) => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result).split(',')[1]); fr.onerror = mal; fr.readAsDataURL(blob); });
-      const r = await sb.functions.invoke('transcribir', { body: { audio: b64, tipo: blob.type } });
-      let err = r.data?.error;
-      if (r.error) { err = r.error.message; try { const j = await r.error.context.json(); err = j.error || err; } catch (e) {} }
-      if (err === 'falta_clave') { vozSinClave = true; fin(''); return toast('La voz todavía no está conectada. Probá de nuevo: uso el dictado del celular.'); }
-      if (err) throw new Error(err);
-      const txt = String(r.data?.texto || '').trim();
-      if (!txt) toast('No te escuché. Mantené apretado mientras hablás.');
-      fin(txt);
-    } catch (e) { fin(''); toast(e.message || 'No pude pasar el audio a texto'); }
-  };
-  asisRec = { stop: terminar };
-  navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }).then(st => {
-    g.st = st;
-    if (g.soltado) { st.getTracks().forEach(x => x.stop()); fin(''); return toast('¡Listo! Ahora mantené apretado mientras hablás 🎙️'); }
-    g.tipo = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm', 'audio/ogg'].find(x => MediaRecorder.isTypeSupported?.(x)) || '';
-    g.rec = new MediaRecorder(st, g.tipo ? { mimeType: g.tipo } : undefined); g.tipo = (g.rec.mimeType || g.tipo || 'audio/mp4');
-    g.rec.ondataavailable = e => { if (e.data && e.data.size) g.partes.push(e.data); };
-    g.rec.start(250); g.t0 = Date.now();
-    if (!t) $('#heard').textContent = '🎙️ Te escucho… soltá cuando termines';
-  }).catch(e => { asisRec = null; fin(''); micError = 'not-allowed'; setTimeout(() => hojaMic('not-allowed'), 350); });
-  return true;
-}
 function asisDictar(alTerminar, enTexto) {
-  if (GRABA && sb && !vozSinClave) return asisGrabar(alTerminar, enTexto);
   if (!SR) { setTimeout(() => hojaMic('sin-dictado'), 350); return false; }
   if (asisRec) return false;
   const t = enTexto ? $('#asisT') : null, base = t ? t.value.trim() : '';
